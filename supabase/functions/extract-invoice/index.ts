@@ -68,7 +68,7 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-pro',
+        model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
           { 
@@ -87,7 +87,7 @@ serve(async (req) => {
             ]
           }
         ],
-        max_tokens: 2000,
+        max_tokens: 8000,
       }),
     });
 
