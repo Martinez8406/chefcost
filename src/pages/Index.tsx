@@ -1,12 +1,146 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useCallback } from 'react';
+import { FileUploadZone } from '@/components/FileUploadZone';
+import { ExtractedDataTable } from '@/components/ExtractedDataTable';
+import { JsonViewer } from '@/components/JsonViewer';
+import { Header } from '@/components/Header';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Sparkles, Table, Code } from 'lucide-react';
+
+// Mock extracted data for demonstration
+const mockExtractedData = {
+  supplier_name: "Hurtownia Spożywcza MAREK",
+  invoice_date: "2024-01-15",
+  line_items: [
+    { product_name: "Mąka pszenna typ 500", quantity: "25 kg", unit_price: 3.50 },
+    { product_name: "Olej rzepakowy", quantity: "10 l", unit_price: 8.99 },
+    { product_name: "Cukier biały", quantity: "15 kg", unit_price: 4.20 },
+    { product_name: "Masło ekstra 82%", quantity: "5 kg", unit_price: 32.00 },
+    { product_name: "Jaja kurze L", quantity: "120 szt", unit_price: 0.85 },
+  ]
+};
 
 const Index = () => {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [extractedData, setExtractedData] = useState<typeof mockExtractedData | null>(null);
+
+  const handleFileSelect = useCallback((file: File) => {
+    setSelectedFile(file);
+    setExtractedData(null);
+  }, []);
+
+  const handleClear = useCallback(() => {
+    setSelectedFile(null);
+    setExtractedData(null);
+    setIsProcessing(false);
+  }, []);
+
+  const handleExtract = useCallback(async () => {
+    if (!selectedFile) return;
+
+    setIsProcessing(true);
+    
+    // Simulate processing delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    // For demo purposes, use mock data
+    // In production, this would call an AI/OCR service
+    setExtractedData(mockExtractedData);
+    setIsProcessing(false);
+  }, [selectedFile]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background gradient-subtle">
+      <Header />
+      
+      <main className="container max-w-5xl mx-auto px-4 py-8">
+        <div className="space-y-8">
+          {/* Hero Section */}
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="text-3xl font-bold text-foreground mb-3">
+              Extract Invoice Data Instantly
+            </h2>
+            <p className="text-muted-foreground">
+              Upload supplier invoices and automatically extract structured data. 
+              Handles OCR errors, mixed languages, and messy formatting.
+            </p>
+          </div>
+
+          {/* Upload Section */}
+          <div className="space-y-4">
+            <FileUploadZone
+              onFileSelect={handleFileSelect}
+              selectedFile={selectedFile}
+              onClear={handleClear}
+              isProcessing={isProcessing}
+            />
+
+            {selectedFile && !extractedData && !isProcessing && (
+              <div className="flex justify-center animate-fade-in">
+                <Button 
+                  size="lg" 
+                  onClick={handleExtract}
+                  className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated"
+                >
+                  <Sparkles className="w-5 h-5" />
+                  Extract Data
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Results Section */}
+          {extractedData && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-semibold text-foreground">Extracted Data</h3>
+                <Button variant="outline" onClick={handleClear}>
+                  Process Another
+                </Button>
+              </div>
+
+              <Tabs defaultValue="table" className="w-full">
+                <TabsList className="grid w-full max-w-xs grid-cols-2">
+                  <TabsTrigger value="table" className="gap-2">
+                    <Table className="w-4 h-4" />
+                    Table View
+                  </TabsTrigger>
+                  <TabsTrigger value="json" className="gap-2">
+                    <Code className="w-4 h-4" />
+                    JSON
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="table" className="mt-6">
+                  <ExtractedDataTable data={extractedData} />
+                </TabsContent>
+                <TabsContent value="json" className="mt-6">
+                  <JsonViewer data={extractedData} />
+                </TabsContent>
+              </Tabs>
+            </div>
+          )}
+
+          {/* Feature Highlights */}
+          {!extractedData && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
+              {[
+                { title: "OCR Ready", desc: "Handles scanned documents and photos" },
+                { title: "Multi-language", desc: "Supports Polish and English invoices" },
+                { title: "Smart Parsing", desc: "Normalizes messy product names" },
+              ].map((feature, i) => (
+                <div 
+                  key={i}
+                  className="bg-card border border-border rounded-lg p-5 shadow-elevated"
+                >
+                  <h4 className="font-semibold text-foreground mb-1">{feature.title}</h4>
+                  <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 };
