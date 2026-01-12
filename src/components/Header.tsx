@@ -9,8 +9,8 @@ export const Header = () => {
             <FileText className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-semibold text-lg text-foreground">Invoice Extractor</h1>
-            <p className="text-sm text-muted-foreground">Restaurant supplier invoices</p>
+            <h1 className="font-semibold text-lg text-foreground">Ekstraktor Faktur</h1>
+            <p className="text-sm text-muted-foreground">Faktury dostawców restauracji</p>
           </div>
         </div>
       </div>

@@ -83,7 +83,7 @@ export const FileUploadZone = ({
             <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full gradient-primary rounded-full animate-pulse-soft" style={{ width: '60%' }} />
             </div>
-            <p className="text-sm text-muted-foreground mt-2">Processing invoice...</p>
+            <p className="text-sm text-muted-foreground mt-2">Przetwarzanie faktury...</p>
           </div>
         )}
       </div>
@@ -121,10 +121,10 @@ export const FileUploadZone = ({
         </div>
         <div>
           <p className="font-medium text-foreground">
-            Drop your invoice here
+            Upuść fakturę tutaj
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            or click to browse • PDF, PNG, JPG
+            lub kliknij, aby przeglądać • PDF, PNG, JPG
           </p>
         </div>
       </div>

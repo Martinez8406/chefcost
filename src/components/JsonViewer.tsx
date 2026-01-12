@@ -20,7 +20,7 @@ export const JsonViewer = ({ data }: JsonViewerProps) => {
   return (
     <div className="bg-card rounded-lg border border-border shadow-elevated overflow-hidden animate-slide-up">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <h3 className="font-semibold text-foreground">JSON Output</h3>
+        <h3 className="font-semibold text-foreground">Wynik JSON</h3>
         <Button
           variant="ghost"
           size="sm"
@@ -30,12 +30,12 @@ export const JsonViewer = ({ data }: JsonViewerProps) => {
           {copied ? (
             <>
               <Check className="w-4 h-4 text-success" />
-              <span className="text-success">Copied</span>
+              <span className="text-success">Skopiowano</span>
             </>
           ) : (
             <>
               <Copy className="w-4 h-4" />
-              <span>Copy</span>
+              <span>Kopiuj</span>
             </>
           )}
         </Button>
