@@ -1,7 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -51,24 +51,24 @@ serve(async (req) => {
       );
     }
 
-    if (!openAIApiKey) {
-      console.error('OPENAI_API_KEY is not configured');
+    if (!lovableApiKey) {
+      console.error('LOVABLE_API_KEY is not configured');
       return new Response(
-        JSON.stringify({ error: 'Klucz API OpenAI nie jest skonfigurowany' }),
+        JSON.stringify({ error: 'Klucz API Lovable nie jest skonfigurowany' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('Processing invoice image with OpenAI Vision...');
+    console.log('Processing invoice image with Lovable AI (Gemini)...');
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${openAIApiKey}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o',
+        model: 'google/gemini-2.5-pro',
         messages: [
           { role: 'system', content: systemPrompt },
           { 
@@ -77,8 +77,7 @@ serve(async (req) => {
               {
                 type: 'image_url',
                 image_url: {
-                  url: `data:${mimeType};base64,${imageBase64}`,
-                  detail: 'high'
+                  url: `data:${mimeType};base64,${imageBase64}`
                 }
               },
               {
@@ -89,15 +88,14 @@ serve(async (req) => {
           }
         ],
         max_tokens: 2000,
-        temperature: 0.1,
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('OpenAI API error:', response.status, errorText);
+      console.error('Lovable AI API error:', response.status, errorText);
       return new Response(
-        JSON.stringify({ error: `Błąd API OpenAI: ${response.status}` }),
+        JSON.stringify({ error: `Błąd API: ${response.status}`, details: errorText }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -105,7 +103,7 @@ serve(async (req) => {
     const data = await response.json();
     const content = data.choices[0]?.message?.content;
     
-    console.log('OpenAI response:', content);
+    console.log('AI response:', content);
 
     // Parse the JSON from the response
     let extractedData;
