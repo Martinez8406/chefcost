@@ -59,11 +59,11 @@ const Index = () => {
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="text-3xl font-bold text-foreground mb-3">
-              Extract Invoice Data Instantly
+              Wyodrębnij dane z faktur natychmiast
             </h2>
             <p className="text-muted-foreground">
-              Upload supplier invoices and automatically extract structured data. 
-              Handles OCR errors, mixed languages, and messy formatting.
+              Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
+              Obsługuje błędy OCR, mieszane języki i nieczytelne formatowanie.
             </p>
           </div>
 
@@ -84,7 +84,7 @@ const Index = () => {
                   className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated"
                 >
                   <Sparkles className="w-5 h-5" />
-                  Extract Data
+                  Wyodrębnij dane
                 </Button>
               </div>
             )}
@@ -94,9 +94,9 @@ const Index = () => {
           {extractedData && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-xl font-semibold text-foreground">Extracted Data</h3>
+                <h3 className="text-xl font-semibold text-foreground">Wyodrębnione dane</h3>
                 <Button variant="outline" onClick={handleClear}>
-                  Process Another
+                  Przetwórz kolejną
                 </Button>
               </div>
 
@@ -104,7 +104,7 @@ const Index = () => {
                 <TabsList className="grid w-full max-w-xs grid-cols-2">
                   <TabsTrigger value="table" className="gap-2">
                     <Table className="w-4 h-4" />
-                    Table View
+                    Tabela
                   </TabsTrigger>
                   <TabsTrigger value="json" className="gap-2">
                     <Code className="w-4 h-4" />
@@ -125,9 +125,9 @@ const Index = () => {
           {!extractedData && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
               {[
-                { title: "OCR Ready", desc: "Handles scanned documents and photos" },
-                { title: "Multi-language", desc: "Supports Polish and English invoices" },
-                { title: "Smart Parsing", desc: "Normalizes messy product names" },
+                { title: "Gotowe na OCR", desc: "Obsługuje zeskanowane dokumenty i zdjęcia" },
+                { title: "Wielojęzyczne", desc: "Obsługuje faktury polskie i angielskie" },
+                { title: "Inteligentne parsowanie", desc: "Normalizuje chaotyczne nazwy produktów" },
               ].map((feature, i) => (
                 <div 
                   key={i}

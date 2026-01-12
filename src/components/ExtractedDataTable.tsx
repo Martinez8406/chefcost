@@ -23,15 +23,15 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
       {/* Header Info */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
-          <p className="text-sm text-muted-foreground mb-1">Supplier</p>
+          <p className="text-sm text-muted-foreground mb-1">Dostawca</p>
           <p className="font-semibold text-foreground">
-            {data.supplier_name || <span className="text-muted-foreground italic">Not found</span>}
+            {data.supplier_name || <span className="text-muted-foreground italic">Nie znaleziono</span>}
           </p>
         </div>
         <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
-          <p className="text-sm text-muted-foreground mb-1">Invoice Date</p>
+          <p className="text-sm text-muted-foreground mb-1">Data faktury</p>
           <p className="font-semibold text-foreground">
-            {data.invoice_date || <span className="text-muted-foreground italic">Not found</span>}
+            {data.invoice_date || <span className="text-muted-foreground italic">Nie znaleziono</span>}
           </p>
         </div>
       </div>
@@ -40,9 +40,9 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
       <div className="bg-card rounded-lg border border-border shadow-elevated overflow-hidden">
         <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-foreground">Line Items</h3>
+            <h3 className="font-semibold text-foreground">Pozycje</h3>
             <Badge variant="secondary" className="font-mono">
-              {data.line_items.length} items
+              {data.line_items.length} {data.line_items.length === 1 ? 'pozycja' : 'pozycji'}
             </Badge>
           </div>
         </div>
@@ -50,9 +50,9 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="font-semibold">Product Name</TableHead>
-                <TableHead className="font-semibold">Quantity</TableHead>
-                <TableHead className="font-semibold text-right">Unit Price</TableHead>
+                <TableHead className="font-semibold">Nazwa produktu</TableHead>
+                <TableHead className="font-semibold">Ilość</TableHead>
+                <TableHead className="font-semibold text-right">Cena jedn.</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -76,7 +76,7 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
-                    No line items found
+                    Nie znaleziono pozycji
                   </TableCell>
                 </TableRow>
               )}
