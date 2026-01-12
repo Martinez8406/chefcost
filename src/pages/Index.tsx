@@ -6,24 +6,23 @@ import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Sparkles, Table, Code } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
-// Mock extracted data for demonstration
-const mockExtractedData = {
-  supplier_name: "Hurtownia Spożywcza MAREK",
-  invoice_date: "2024-01-15",
-  line_items: [
-    { product_name: "Mąka pszenna typ 500", quantity: "25 kg", unit_price: 3.50 },
-    { product_name: "Olej rzepakowy", quantity: "10 l", unit_price: 8.99 },
-    { product_name: "Cukier biały", quantity: "15 kg", unit_price: 4.20 },
-    { product_name: "Masło ekstra 82%", quantity: "5 kg", unit_price: 32.00 },
-    { product_name: "Jaja kurze L", quantity: "120 szt", unit_price: 0.85 },
-  ]
-};
+interface ExtractedInvoiceData {
+  supplier_name: string | null;
+  invoice_date: string | null;
+  line_items: Array<{
+    product_name: string;
+    quantity: string;
+    unit_price: number | null;
+  }>;
+}
 
 const Index = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [extractedData, setExtractedData] = useState<typeof mockExtractedData | null>(null);
+  const [extractedData, setExtractedData] = useState<ExtractedInvoiceData | null>(null);
 
   const handleFileSelect = useCallback((file: File) => {
     setSelectedFile(file);
@@ -36,18 +35,57 @@ const Index = () => {
     setIsProcessing(false);
   }, []);
 
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        const result = reader.result as string;
+        // Remove the data URL prefix to get pure base64
+        const base64 = result.split(',')[1];
+        resolve(base64);
+      };
+      reader.onerror = reject;
+    });
+  };
+
   const handleExtract = useCallback(async () => {
     if (!selectedFile) return;
 
     setIsProcessing(true);
     
-    // Simulate processing delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // For demo purposes, use mock data
-    // In production, this would call an AI/OCR service
-    setExtractedData(mockExtractedData);
-    setIsProcessing(false);
+    try {
+      // Convert file to base64
+      const imageBase64 = await fileToBase64(selectedFile);
+      const mimeType = selectedFile.type || 'image/jpeg';
+
+      // Call the edge function
+      const { data, error } = await supabase.functions.invoke('extract-invoice', {
+        body: { imageBase64, mimeType }
+      });
+
+      if (error) {
+        console.error('Edge function error:', error);
+        toast.error('Błąd podczas przetwarzania faktury');
+        return;
+      }
+
+      if (data?.error) {
+        console.error('API error:', data.error);
+        toast.error(data.error);
+        return;
+      }
+
+      if (data?.data) {
+        setExtractedData(data.data);
+        toast.success('Dane zostały wyodrębnione!');
+      }
+    } catch (err) {
+      console.error('Error extracting invoice:', err);
+      toast.error('Wystąpił błąd podczas przetwarzania');
+    } finally {
+      setIsProcessing(false);
+    }
   }, [selectedFile]);
 
   return (
