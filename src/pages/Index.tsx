@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { FileUploadZone } from '@/components/FileUploadZone';
 import { ExtractedDataTable } from '@/components/ExtractedDataTable';
 import { JsonViewer } from '@/components/JsonViewer';
+import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,10 +13,12 @@ import { toast } from 'sonner';
 interface ExtractedInvoiceData {
   supplier_name: string | null;
   invoice_date: string | null;
+  total_gross: number | null;
   line_items: Array<{
     product_name: string;
     quantity: string;
     unit_price: number | null;
+    line_total: number | null;
   }>;
 }
 
@@ -149,8 +152,9 @@ const Index = () => {
                     JSON
                   </TabsTrigger>
                 </TabsList>
-                <TabsContent value="table" className="mt-6">
+                <TabsContent value="table" className="mt-6 space-y-6">
                   <ExtractedDataTable data={extractedData} />
+                  <FoodCostCalculator totalGross={extractedData.total_gross} />
                 </TabsContent>
                 <TabsContent value="json" className="mt-6">
                   <JsonViewer data={extractedData} />

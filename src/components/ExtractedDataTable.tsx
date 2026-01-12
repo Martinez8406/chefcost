@@ -5,11 +5,13 @@ interface LineItem {
   product_name: string | null;
   quantity: string | null;
   unit_price: number | null;
+  line_total: number | null;
 }
 
 interface ExtractedData {
   supplier_name: string | null;
   invoice_date: string | null;
+  total_gross: number | null;
   line_items: LineItem[];
 }
 
@@ -21,7 +23,7 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
   return (
     <div className="space-y-6 animate-slide-up">
       {/* Header Info */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
           <p className="text-sm text-muted-foreground mb-1">Dostawca</p>
           <p className="font-semibold text-foreground">
@@ -32,6 +34,15 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
           <p className="text-sm text-muted-foreground mb-1">Data faktury</p>
           <p className="font-semibold text-foreground">
             {data.invoice_date || <span className="text-muted-foreground italic">Nie znaleziono</span>}
+          </p>
+        </div>
+        <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
+          <p className="text-sm text-muted-foreground mb-1">Suma brutto</p>
+          <p className="font-semibold text-foreground font-mono">
+            {data.total_gross !== null 
+              ? `${data.total_gross.toFixed(2)} PLN` 
+              : <span className="text-muted-foreground italic">Nie znaleziono</span>
+            }
           </p>
         </div>
       </div>
@@ -53,6 +64,7 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
                 <TableHead className="font-semibold">Nazwa produktu</TableHead>
                 <TableHead className="font-semibold">Ilość</TableHead>
                 <TableHead className="font-semibold text-right">Cena jedn.</TableHead>
+                <TableHead className="font-semibold text-right">Wartość brutto</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -71,11 +83,17 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
                         : <span className="text-muted-foreground">—</span>
                       }
                     </TableCell>
+                    <TableCell className="text-right font-mono">
+                      {item.line_total !== null 
+                        ? item.line_total.toFixed(2) 
+                        : <span className="text-muted-foreground">—</span>
+                      }
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
                     Nie znaleziono pozycji
                   </TableCell>
                 </TableRow>
