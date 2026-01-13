@@ -24,18 +24,19 @@ export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCos
     return staffUsages.reduce((sum, usage) => sum + (usage.total_cost ?? 0), 0);
   }, [staffUsages]);
 
-  const totalCost = totalGross + totalStaffCost;
+  // Koszt restauracji = Faktury - Zużycie personelu (bo personel zużywa z magazynu)
+  const restaurantCost = Math.max(0, totalGross - totalStaffCost);
 
   const foodCostResult = useMemo(() => {
     const revenueNum = parseFloat(revenue);
     
-    if (totalCost === 0 || isNaN(revenueNum) || revenueNum <= 0) {
+    if (restaurantCost === 0 || isNaN(revenueNum) || revenueNum <= 0) {
       return null;
     }
     
-    const percentage = (totalCost / revenueNum) * 100;
+    const percentage = (restaurantCost / revenueNum) * 100;
     return Math.round(percentage * 100) / 100;
-  }, [totalCost, revenue]);
+  }, [restaurantCost, revenue]);
 
   const getCostStatus = (percentage: number | null) => {
     if (percentage === null) return { label: 'Wprowadź dane', color: 'text-muted-foreground', icon: Minus, bgColor: 'bg-secondary' };
@@ -73,10 +74,10 @@ export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCos
           </div>
         </div>
         
-        {/* Total Cost */}
+        {/* Restaurant Cost (after staff deduction) */}
         <div className="bg-primary/10 rounded-lg p-4 border border-primary/20">
-          <p className="text-sm text-muted-foreground mb-1">Łączny koszt</p>
-          <p className="text-3xl font-bold font-mono text-primary">{totalCost.toFixed(2)} PLN</p>
+          <p className="text-sm text-muted-foreground mb-1">Koszt restauracji (faktury − personel)</p>
+          <p className="text-3xl font-bold font-mono text-primary">{restaurantCost.toFixed(2)} PLN</p>
         </div>
 
         {/* Revenue Input */}
@@ -117,10 +118,10 @@ export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCos
           {foodCostResult !== null && (
             <div className="mt-4 pt-4 border-t border-border/50">
               <p className="text-xs text-muted-foreground">
-                Formuła: ({totalCost.toFixed(2)} PLN / {parseFloat(revenue).toFixed(2)} PLN) × 100 = {foodCostResult.toFixed(2)}%
+                Formuła: ({restaurantCost.toFixed(2)} PLN / {parseFloat(revenue).toFixed(2)} PLN) × 100 = {foodCostResult.toFixed(2)}%
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                (Faktury: {totalGross.toFixed(2)} + Personel: {totalStaffCost.toFixed(2)})
+                (Faktury: {totalGross.toFixed(2)} − Personel: {totalStaffCost.toFixed(2)})
               </p>
             </div>
           )}
