@@ -328,7 +328,7 @@ const Index = () => {
             {/* Food Cost Tab */}
             <TabsContent value="foodcost" className="mt-6">
               <div className="max-w-xl mx-auto">
-                <MonthlyFoodCostSummary invoices={invoices} />
+                <MonthlyFoodCostSummary invoices={invoices} staffUsages={staffUsages} />
               </div>
             </TabsContent>
           </Tabs>
