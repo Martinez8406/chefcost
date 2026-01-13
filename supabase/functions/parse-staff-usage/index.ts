@@ -1,0 +1,143 @@
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const systemPrompt = `Jesteś asystentem do rejestrowania zużycia asortymentu na potrzeby personelu w gastronomii.
+
+Użytkownik wpisuje nazwę produktu oraz ilość zużytą na posiłki pracownicze w NATURALNYM JĘZYKU.
+
+Twoim zadaniem jest wyodrębnienie strukturyzowanych danych z tekstu użytkownika.
+
+Zasady:
+- Domyślne przeznaczenie kosztu to "personel"
+- Produkt należy dopasować do produktu bazowego i wariantu
+- Produkt bazowy ma być KRÓTKI i OGÓLNY (np. "Wieprzowina", "Kurczak", "Wołowina", "Ryba", "Warzywa")
+- Wariant opisuje formę produktu (np. "mielona", "filet", "udziec", "pierś")
+- Jeśli wariant nie jest podany — wybierz najbardziej prawdopodobny lub "standard"
+- Ilość powinna zawierać jednostkę (np. "5 kg", "2 szt", "1.5 l")
+- Notatka powinna zawierać dodatkowe informacje z tekstu (np. "kotlety mielone", "zupa")
+- Nie modyfikuj cen — tylko ilości
+
+Przykłady:
+- "Zrobiliśmy dziś kotlety mielone z wieprzowiny dla personelu – zeszło około 5 kg"
+  → product_base: "Wieprzowina", product_variant: "mielona", quantity_used: "5 kg", note: "kotlety mielone"
+
+- "Na obiad dla pracowników użyliśmy 3 piersi kurczaka"
+  → product_base: "Kurczak", product_variant: "pierś", quantity_used: "3 szt", note: "obiad dla pracowników"
+
+- "Zeszło 2 kg ryżu na posiłki pracownicze"
+  → product_base: "Ryż", product_variant: "standard", quantity_used: "2 kg", note: "posiłki pracownicze"
+
+Zwróć WYŁĄCZNIE poprawny JSON bez dodatkowych komentarzy:
+{
+  "product_base": "",
+  "product_variant": "",
+  "quantity_used": "",
+  "cost_purpose": "personel",
+  "note": ""
+}`;
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { userInput } = await req.json();
+    
+    if (!userInput || typeof userInput !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'Brak tekstu do przetworzenia' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!lovableApiKey) {
+      console.error('LOVABLE_API_KEY is not configured');
+      return new Response(
+        JSON.stringify({ error: 'Klucz API Lovable nie jest skonfigurowany' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('Processing staff usage input:', userInput);
+
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userInput }
+        ],
+        max_tokens: 1000,
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ error: 'Przekroczono limit zapytań, spróbuj ponownie później.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (response.status === 402) {
+        return new Response(
+          JSON.stringify({ error: 'Wymagana płatność, dodaj środki do konta.' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      const errorText = await response.text();
+      console.error('Lovable AI API error:', response.status, errorText);
+      return new Response(
+        JSON.stringify({ error: `Błąd API: ${response.status}` }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const data = await response.json();
+    const content = data.choices[0]?.message?.content;
+    
+    console.log('AI response:', content);
+
+    let parsedData;
+    try {
+      const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/) || 
+                        content.match(/```\s*([\s\S]*?)\s*```/);
+      const jsonString = jsonMatch ? jsonMatch[1] : content;
+      parsedData = JSON.parse(jsonString.trim());
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError, 'Content:', content);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Nie udało się przetworzyć odpowiedzi AI',
+          rawContent: content 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({ data: parsedData }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: unknown) {
+    console.error('Error in parse-staff-usage function:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Wystąpił nieznany błąd';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
