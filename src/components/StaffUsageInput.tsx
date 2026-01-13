@@ -12,6 +12,7 @@ interface ParsedUsage {
   product_base: string;
   product_variant: string;
   quantity_used: string;
+  unit_cost: number | null;
   cost_purpose: string;
   note: string;
 }
@@ -71,6 +72,7 @@ export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
       product_base: parsedData.product_base,
       product_variant: parsedData.product_variant,
       quantity_used: parsedData.quantity_used,
+      unit_cost: parsedData.unit_cost,
       cost_purpose: parsedData.cost_purpose,
       note: parsedData.note,
       createdAt: new Date()
@@ -150,10 +152,10 @@ export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
                   <p className="font-medium">{parsedData.quantity_used}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Przeznaczenie:</span>
-                  <Badge variant="secondary" className="mt-1">
-                    {parsedData.cost_purpose}
-                  </Badge>
+                  <span className="text-muted-foreground">Koszt jedn.:</span>
+                  <p className="font-medium">
+                    {parsedData.unit_cost !== null ? `${parsedData.unit_cost.toFixed(2)} zł` : 'nie podano'}
+                  </p>
                 </div>
               </div>
               
