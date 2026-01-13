@@ -56,6 +56,7 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
               <TableRow className="hover:bg-transparent">
                 <TableHead className="font-semibold">Produkt bazowy</TableHead>
                 <TableHead className="font-semibold">Wariant</TableHead>
+                <TableHead className="font-semibold">Waga opak.</TableHead>
                 <TableHead className="font-semibold">Ilość</TableHead>
                 <TableHead className="font-semibold text-right">Cena jedn.</TableHead>
                 <TableHead className="font-semibold text-right">Wartość brutto</TableHead>
@@ -72,6 +73,12 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
                       <Badge variant="outline" className="font-normal">
                         {item.variant || 'standard'}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono">
+                      {item.package_weight !== null 
+                        ? `${item.package_weight} kg` 
+                        : <span className="text-muted-foreground">—</span>
+                      }
                     </TableCell>
                     <TableCell>
                       {item.quantity || <span className="text-muted-foreground">—</span>}
@@ -92,7 +99,7 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
                     Nie znaleziono pozycji
                   </TableCell>
                 </TableRow>

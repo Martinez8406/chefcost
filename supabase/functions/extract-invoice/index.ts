@@ -26,6 +26,7 @@ Twoim zadaniem jest zidentyfikowanie i wyodrębnienie TYLKO następujących info
   - quantity: Ilość jako tekst (np. "10 kg", "5 szt")
   - unit_price: Cena jednostkowa jako liczba bez waluty
   - line_total: Wartość brutto pozycji jako liczba
+  - package_weight: Waga opakowania w kilogramach (liczba). Jeśli waga podana w gramach - przelicz na kg (1000g = 1kg). Jeśli brak informacji o wadze - ustaw null
 
 KRYTYCZNE ZASADY DLA total_gross:
 - Wyciągnij TYLKO JEDNĄ końcową kwotę brutto dla CAŁEGO dokumentu
@@ -48,6 +49,13 @@ ZASADY KLASYFIKACJI PRODUKTÓW (base_product i variant):
   - Stan przetworzenia (filet, całe, krojone)
 - Jeśli brak informacji o wariancie → ustaw "standard"
 - NIE zgaduj brakujących cech
+
+ZASADY EKSTRAKCJI WAGI OPAKOWANIA (package_weight):
+- Szukaj informacji o wadze w nazwie produktu lub opisie (np. "2,5 kg", "2500 g", "10kg", "500g")
+- Przelicz gramy na kilogramy: 1000 g = 1 kg (np. "2500 g" → 2.5)
+- Zwróć wagę jako liczbę w kilogramach
+- Jeśli brak informacji o wadze opakowania → ustaw null
+- NIE zgaduj brakujących wartości
 
 Przykłady klasyfikacji:
 - "Pierś kurczaka premium z kością i skórą" → base_product: "Pierś z kurczaka", variant: "z kością i skórą (premium)"
@@ -73,8 +81,9 @@ Przykładowe dane wyjściowe dla kompletnego dokumentu:
   "invoice_number": "FV/2024/01/123",
   "total_gross": 1250.50,
   "line_items": [
-    {"product_name": "Pierś kurczaka premium z kością", "base_product": "Pierś z kurczaka", "variant": "z kością (premium)", "quantity": "10 kg", "unit_price": 15.50, "line_total": 155.00},
-    {"product_name": "Mąka pszenna typ 500", "base_product": "Mąka pszenna", "variant": "standard", "quantity": "25 kg", "unit_price": 3.50, "line_total": 87.50}
+    {"product_name": "Pierś kurczaka premium z kością 2,5kg", "base_product": "Pierś z kurczaka", "variant": "z kością (premium)", "quantity": "10 kg", "unit_price": 15.50, "line_total": 155.00, "package_weight": 2.5},
+    {"product_name": "Mąka pszenna typ 500 1000g", "base_product": "Mąka pszenna", "variant": "standard", "quantity": "25 kg", "unit_price": 3.50, "line_total": 87.50, "package_weight": 1.0},
+    {"product_name": "Olej rzepakowy", "base_product": "Olej rzepakowy", "variant": "standard", "quantity": "5 szt", "unit_price": 12.00, "line_total": 60.00, "package_weight": null}
   ]
 }
 
