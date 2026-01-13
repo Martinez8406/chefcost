@@ -29,6 +29,7 @@ export interface StaffUsageEntry {
   product_base: string;
   product_variant: string;
   quantity_used: string;
+  unit_cost: number | null; // koszt jednostkowy w PLN
   cost_purpose: string;
   note: string;
   createdAt: Date;

@@ -69,6 +69,14 @@ export const StaffUsageList = ({ usages, onDeleteUsage }: StaffUsageListProps) =
                     <span className="font-medium text-foreground">
                       {usage.quantity_used}
                     </span>
+                    {usage.unit_cost !== null && (
+                      <>
+                        <span>•</span>
+                        <span className="font-medium text-primary">
+                          {usage.unit_cost.toFixed(2)} zł
+                        </span>
+                      </>
+                    )}
                     <span>•</span>
                     <Badge variant="secondary" className="text-xs">
                       {usage.cost_purpose}

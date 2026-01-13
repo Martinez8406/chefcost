@@ -21,24 +21,27 @@ Zasady:
 - Wariant opisuje formę produktu (np. "mielona", "filet", "udziec", "pierś")
 - Jeśli wariant nie jest podany — wybierz najbardziej prawdopodobny lub "standard"
 - Ilość powinna zawierać jednostkę (np. "5 kg", "2 szt", "1.5 l")
+- Jeśli użytkownik podaje koszt/cenę (np. "po 25 zł/kg", "za 50 zł", "kosztowało 30 zł") — wyciągnij koszt jednostkowy jako liczbę (bez jednostki)
+- Jeśli brak informacji o cenie — ustaw unit_cost na null
+- Nie zgaduj brakujących wartości ceny
 - Notatka powinna zawierać dodatkowe informacje z tekstu (np. "kotlety mielone", "zupa")
-- Nie modyfikuj cen — tylko ilości
 
 Przykłady:
-- "Zrobiliśmy dziś kotlety mielone z wieprzowiny dla personelu – zeszło około 5 kg"
-  → product_base: "Wieprzowina", product_variant: "mielona", quantity_used: "5 kg", note: "kotlety mielone"
+- "Zrobiliśmy dziś kotlety mielone z wieprzowiny dla personelu – zeszło około 5 kg po 18 zł/kg"
+  → product_base: "Wieprzowina", product_variant: "mielona", quantity_used: "5 kg", unit_cost: 18, note: "kotlety mielone"
 
 - "Na obiad dla pracowników użyliśmy 3 piersi kurczaka"
-  → product_base: "Kurczak", product_variant: "pierś", quantity_used: "3 szt", note: "obiad dla pracowników"
+  → product_base: "Kurczak", product_variant: "pierś", quantity_used: "3 szt", unit_cost: null, note: "obiad dla pracowników"
 
-- "Zeszło 2 kg ryżu na posiłki pracownicze"
-  → product_base: "Ryż", product_variant: "standard", quantity_used: "2 kg", note: "posiłki pracownicze"
+- "Zeszło 2 kg ryżu na posiłki pracownicze za 8 zł/kg"
+  → product_base: "Ryż", product_variant: "standard", quantity_used: "2 kg", unit_cost: 8, note: "posiłki pracownicze"
 
 Zwróć WYŁĄCZNIE poprawny JSON bez dodatkowych komentarzy:
 {
   "product_base": "",
   "product_variant": "",
   "quantity_used": "",
+  "unit_cost": null,
   "cost_purpose": "personel",
   "note": ""
 }`;
