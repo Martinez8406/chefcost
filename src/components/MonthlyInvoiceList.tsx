@@ -1,0 +1,142 @@
+import { InvoiceEntry } from '@/types/invoice';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { FileText, Trash2, Calendar, Building2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+interface MonthlyInvoiceListProps {
+  invoices: InvoiceEntry[];
+  onSelectInvoice: (invoice: InvoiceEntry) => void;
+  onDeleteInvoice: (id: string) => void;
+  selectedInvoiceId: string | null;
+}
+
+export const MonthlyInvoiceList = ({
+  invoices,
+  onSelectInvoice,
+  onDeleteInvoice,
+  selectedInvoiceId
+}: MonthlyInvoiceListProps) => {
+  const currentMonth = new Date().toLocaleDateString('pl-PL', { 
+    month: 'long', 
+    year: 'numeric' 
+  });
+
+  const totalGross = invoices.reduce((sum, inv) => {
+    const value = inv.editedTotalGross ?? inv.data.total_gross ?? 0;
+    return sum + value;
+  }, 0);
+
+  if (invoices.length === 0) {
+    return (
+      <Card className="bg-card border-border shadow-elevated">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <FileText className="w-5 h-5 text-primary" />
+            Faktury - {currentMonth}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground text-center py-8">
+            Brak wczytanych faktur w tym miesiącu
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="bg-card border-border shadow-elevated">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <FileText className="w-5 h-5 text-primary" />
+            Faktury - {currentMonth}
+          </CardTitle>
+          <Badge variant="secondary" className="font-mono">
+            {invoices.length} {invoices.length === 1 ? 'faktura' : invoices.length < 5 ? 'faktury' : 'faktur'}
+          </Badge>
+        </div>
+        <div className="mt-2 p-3 bg-secondary/50 rounded-lg">
+          <p className="text-sm text-muted-foreground">Suma brutto:</p>
+          <p className="text-xl font-bold font-mono text-foreground">
+            {totalGross.toFixed(2)} PLN
+          </p>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {invoices.map((invoice) => {
+          const displayGross = invoice.editedTotalGross ?? invoice.data.total_gross;
+          const isSelected = selectedInvoiceId === invoice.id;
+          
+          return (
+            <div
+              key={invoice.id}
+              onClick={() => onSelectInvoice(invoice)}
+              className={`
+                flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all
+                ${isSelected 
+                  ? 'bg-primary/10 border border-primary/30' 
+                  : 'bg-secondary/30 hover:bg-secondary/50 border border-transparent'
+                }
+              `}
+            >
+              <div className="flex-shrink-0 w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                <FileText className="w-5 h-5 text-primary" />
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {invoice.data.supplier_name || 'Nieznany dostawca'}
+                  </p>
+                  {invoice.pageCount > 1 && (
+                    <Badge variant="outline" className="text-xs">
+                      {invoice.pageCount} stron
+                    </Badge>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                  {invoice.data.invoice_date && (
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {invoice.data.invoice_date}
+                    </span>
+                  )}
+                  {invoice.data.invoice_number && (
+                    <span className="flex items-center gap-1">
+                      Nr: {invoice.data.invoice_number}
+                    </span>
+                  )}
+                </div>
+              </div>
+              
+              <div className="text-right">
+                <p className="font-mono font-semibold text-foreground">
+                  {displayGross !== null ? `${displayGross.toFixed(2)} PLN` : '—'}
+                </p>
+                {invoice.editedTotalGross !== null && invoice.editedTotalGross !== invoice.data.total_gross && (
+                  <p className="text-xs text-muted-foreground line-through">
+                    {invoice.data.total_gross?.toFixed(2)} PLN
+                  </p>
+                )}
+              </div>
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                className="flex-shrink-0 opacity-50 hover:opacity-100"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteInvoice(invoice.id);
+                }}
+              >
+                <Trash2 className="w-4 h-4 text-destructive" />
+              </Button>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+};

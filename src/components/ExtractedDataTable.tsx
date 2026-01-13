@@ -1,29 +1,16 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-
-interface LineItem {
-  product_name: string | null;
-  quantity: string | null;
-  unit_price: number | null;
-  line_total: number | null;
-}
-
-interface ExtractedData {
-  supplier_name: string | null;
-  invoice_date: string | null;
-  total_gross: number | null;
-  line_items: LineItem[];
-}
+import { ExtractedInvoiceData } from '@/types/invoice';
 
 interface ExtractedDataTableProps {
-  data: ExtractedData;
+  data: ExtractedInvoiceData;
 }
 
 export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
   return (
     <div className="space-y-6 animate-slide-up">
       {/* Header Info */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
           <p className="text-sm text-muted-foreground mb-1">Dostawca</p>
           <p className="font-semibold text-foreground">
@@ -34,6 +21,12 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
           <p className="text-sm text-muted-foreground mb-1">Data faktury</p>
           <p className="font-semibold text-foreground">
             {data.invoice_date || <span className="text-muted-foreground italic">Nie znaleziono</span>}
+          </p>
+        </div>
+        <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
+          <p className="text-sm text-muted-foreground mb-1">Nr faktury</p>
+          <p className="font-semibold text-foreground font-mono">
+            {data.invoice_number || <span className="text-muted-foreground italic">Nie znaleziono</span>}
           </p>
         </div>
         <div className="bg-card rounded-lg border border-border p-4 shadow-elevated">
