@@ -3,7 +3,10 @@ import { InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Calculator, TrendingDown, TrendingUp, Minus, PieChart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Calculator, TrendingDown, TrendingUp, Minus, PieChart, FileDown } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import { toast } from 'sonner';
 
 interface MonthlyFoodCostSummaryProps {
   invoices: InvoiceEntry[];
@@ -53,13 +56,138 @@ export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCos
   const status = getCostStatus(foodCostResult);
   const StatusIcon = status.icon;
 
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Title
+    doc.setFontSize(20);
+    doc.text('Raport Food Cost', pageWidth / 2, 20, { align: 'center' });
+    
+    // Month
+    doc.setFontSize(14);
+    doc.text(currentMonth.charAt(0).toUpperCase() + currentMonth.slice(1), pageWidth / 2, 30, { align: 'center' });
+    
+    // Generation date
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Wygenerowano: ${new Date().toLocaleString('pl-PL')}`, pageWidth / 2, 38, { align: 'center' });
+    
+    // Reset text color
+    doc.setTextColor(0);
+    
+    // Separator line
+    doc.setDrawColor(200);
+    doc.line(20, 45, pageWidth - 20, 45);
+    
+    // Summary section
+    let yPos = 55;
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('Podsumowanie kosztow', 20, yPos);
+    
+    yPos += 12;
+    doc.setFont(undefined, 'normal');
+    doc.text(`Suma faktur (${invoices.length} szt.):`, 25, yPos);
+    doc.text(`${totalGross.toFixed(2)} PLN`, pageWidth - 25, yPos, { align: 'right' });
+    
+    yPos += 8;
+    doc.text(`Zuzycie personelu (${staffUsages.length} szt.):`, 25, yPos);
+    doc.text(`${totalStaffCost.toFixed(2)} PLN`, pageWidth - 25, yPos, { align: 'right' });
+    
+    yPos += 8;
+    doc.setDrawColor(200);
+    doc.line(25, yPos, pageWidth - 25, yPos);
+    
+    yPos += 8;
+    doc.setFont(undefined, 'bold');
+    doc.text('Koszt restauracji (faktury - personel):', 25, yPos);
+    doc.text(`${restaurantCost.toFixed(2)} PLN`, pageWidth - 25, yPos, { align: 'right' });
+    
+    // Revenue section
+    yPos += 18;
+    doc.setFont(undefined, 'bold');
+    doc.text('Przychod', 20, yPos);
+    
+    yPos += 10;
+    doc.setFont(undefined, 'normal');
+    const revenueNum = parseFloat(revenue);
+    if (!isNaN(revenueNum) && revenueNum > 0) {
+      doc.text('Przychod restauracji:', 25, yPos);
+      doc.text(`${revenueNum.toFixed(2)} PLN`, pageWidth - 25, yPos, { align: 'right' });
+    } else {
+      doc.text('Przychod: Nie wprowadzono', 25, yPos);
+    }
+    
+    // Food Cost Result
+    yPos += 18;
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(14);
+    doc.text('Wynik Food Cost', 20, yPos);
+    
+    yPos += 12;
+    doc.setFontSize(16);
+    if (foodCostResult !== null) {
+      doc.text(`${foodCostResult.toFixed(2)}%`, 25, yPos);
+      
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'normal');
+      const statusLabel = status.label;
+      doc.text(`Status: ${statusLabel}`, 70, yPos);
+      
+      yPos += 12;
+      doc.setFontSize(10);
+      doc.text(`Formula: (${restaurantCost.toFixed(2)} PLN / ${revenueNum.toFixed(2)} PLN) x 100 = ${foodCostResult.toFixed(2)}%`, 25, yPos);
+    } else {
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(12);
+      doc.text('Brak danych - wprowadz przychod', 25, yPos);
+    }
+    
+    // Legend
+    yPos += 20;
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'bold');
+    doc.text('Legenda:', 20, yPos);
+    
+    yPos += 8;
+    doc.setFont(undefined, 'normal');
+    doc.text('• <= 30% - Optymalny', 25, yPos);
+    yPos += 6;
+    doc.text('• 31-35% - Akceptowalny', 25, yPos);
+    yPos += 6;
+    doc.text('• > 35% - Wysoki', 25, yPos);
+    
+    // Footer
+    doc.setFontSize(8);
+    doc.setTextColor(150);
+    doc.text('Raport wygenerowany automatycznie przez system Food Cost Calculator', pageWidth / 2, 280, { align: 'center' });
+    
+    // Save the PDF
+    const fileName = `food-cost-raport-${new Date().toISOString().slice(0, 7)}.pdf`;
+    doc.save(fileName);
+    
+    toast.success('Raport PDF został pobrany');
+  };
+
   return (
     <Card className="bg-card border-border shadow-elevated">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <PieChart className="w-5 h-5 text-primary" />
-          Food Cost - {currentMonth}
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <PieChart className="w-5 h-5 text-primary" />
+            Food Cost - {currentMonth}
+          </CardTitle>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={exportToPDF}
+            className="gap-2"
+          >
+            <FileDown className="w-4 h-4" />
+            Eksport PDF
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Summary Stats */}
