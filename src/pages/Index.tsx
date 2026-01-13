@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { FileUploadZone } from '@/components/FileUploadZone';
 import { ExtractedDataTable } from '@/components/ExtractedDataTable';
 import { JsonViewer } from '@/components/JsonViewer';
@@ -8,6 +8,7 @@ import { MultiPageNotice } from '@/components/MultiPageNotice';
 import { EditableGrossAmount } from '@/components/EditableGrossAmount';
 import { StaffUsageInput } from '@/components/StaffUsageInput';
 import { StaffUsageList } from '@/components/StaffUsageList';
+import { MonthPicker } from '@/components/MonthPicker';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -22,6 +23,9 @@ const Index = () => {
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
   const [currentPageCount, setCurrentPageCount] = useState(0);
   
+  // Month filter state
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+  
   // Monthly invoices state
   const [invoices, setInvoices] = useState<InvoiceEntry[]>([]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
@@ -29,6 +33,28 @@ const Index = () => {
   
   // Staff usage state
   const [staffUsages, setStaffUsages] = useState<StaffUsageEntry[]>([]);
+
+  // Filter invoices by selected month
+  const filteredInvoices = useMemo(() => {
+    return invoices.filter(inv => {
+      const invoiceDate = inv.createdAt;
+      return (
+        invoiceDate.getMonth() === selectedMonth.getMonth() &&
+        invoiceDate.getFullYear() === selectedMonth.getFullYear()
+      );
+    });
+  }, [invoices, selectedMonth]);
+
+  // Filter staff usages by selected month
+  const filteredStaffUsages = useMemo(() => {
+    return staffUsages.filter(usage => {
+      const usageDate = usage.createdAt;
+      return (
+        usageDate.getMonth() === selectedMonth.getMonth() &&
+        usageDate.getFullYear() === selectedMonth.getFullYear()
+      );
+    });
+  }, [staffUsages, selectedMonth]);
 
   const handleAddStaffUsage = useCallback((usage: StaffUsageEntry) => {
     setStaffUsages(prev => [...prev, usage]);
@@ -167,6 +193,14 @@ const Index = () => {
             </p>
           </div>
 
+          {/* Month Picker */}
+          <div className="flex justify-center mb-4">
+            <MonthPicker 
+              selectedMonth={selectedMonth} 
+              onMonthChange={setSelectedMonth} 
+            />
+          </div>
+
           {/* Main Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full max-w-lg mx-auto grid-cols-4">
@@ -176,7 +210,7 @@ const Index = () => {
               </TabsTrigger>
               <TabsTrigger value="invoices" className="gap-2">
                 <FileText className="w-4 h-4" />
-                Lista ({invoices.length})
+                Lista ({filteredInvoices.length})
               </TabsTrigger>
               <TabsTrigger value="staff" className="gap-2">
                 <Users className="w-4 h-4" />
@@ -270,11 +304,10 @@ const Index = () => {
               )}
             </TabsContent>
 
-            {/* Invoices List Tab */}
             <TabsContent value="invoices" className="mt-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <MonthlyInvoiceList
-                  invoices={invoices}
+                  invoices={filteredInvoices}
                   onSelectInvoice={handleSelectInvoice}
                   onDeleteInvoice={handleDeleteInvoice}
                   selectedInvoiceId={selectedInvoiceId}
@@ -301,7 +334,7 @@ const Index = () => {
                   </div>
                 )}
                 
-                {!selectedInvoice && invoices.length > 0 && (
+                {!selectedInvoice && filteredInvoices.length > 0 && (
                   <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
                     <p className="text-muted-foreground">
                       Wybierz fakturę z listy, aby zobaczyć szczegóły
@@ -311,24 +344,26 @@ const Index = () => {
               </div>
             </TabsContent>
 
-            {/* Staff Usage Tab */}
             <TabsContent value="staff" className="mt-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <StaffUsageInput 
                   onAddUsage={handleAddStaffUsage} 
-                  invoiceLineItems={invoices.flatMap(inv => inv.data.line_items)}
+                  invoiceLineItems={filteredInvoices.flatMap(inv => inv.data.line_items)}
                 />
                 <StaffUsageList 
-                  usages={staffUsages} 
+                  usages={filteredStaffUsages} 
                   onDeleteUsage={handleDeleteStaffUsage} 
                 />
               </div>
             </TabsContent>
 
-            {/* Food Cost Tab */}
             <TabsContent value="foodcost" className="mt-6">
               <div className="max-w-xl mx-auto">
-                <MonthlyFoodCostSummary invoices={invoices} staffUsages={staffUsages} />
+                <MonthlyFoodCostSummary 
+                  invoices={filteredInvoices} 
+                  staffUsages={filteredStaffUsages}
+                  selectedMonth={selectedMonth}
+                />
               </div>
             </TabsContent>
           </Tabs>

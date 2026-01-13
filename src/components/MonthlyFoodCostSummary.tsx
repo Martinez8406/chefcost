@@ -7,13 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Calculator, TrendingDown, TrendingUp, Minus, PieChart, FileDown } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
+import { pl } from 'date-fns/locale';
 
 interface MonthlyFoodCostSummaryProps {
   invoices: InvoiceEntry[];
   staffUsages: StaffUsageEntry[];
+  selectedMonth: Date;
 }
 
-export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCostSummaryProps) => {
+export const MonthlyFoodCostSummary = ({ invoices, staffUsages, selectedMonth }: MonthlyFoodCostSummaryProps) => {
   const [revenue, setRevenue] = useState<string>('');
 
   const totalGross = useMemo(() => {
@@ -48,10 +51,7 @@ export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCos
     return { label: 'Wysoki', color: 'text-red-600', icon: TrendingUp, bgColor: 'bg-red-50 dark:bg-red-950' };
   };
 
-  const currentMonth = new Date().toLocaleDateString('pl-PL', { 
-    month: 'long', 
-    year: 'numeric' 
-  });
+  const currentMonth = format(selectedMonth, 'LLLL yyyy', { locale: pl });
 
   const status = getCostStatus(foodCostResult);
   const StatusIcon = status.icon;
