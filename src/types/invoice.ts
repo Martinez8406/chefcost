@@ -5,6 +5,7 @@ export interface LineItem {
   quantity: string | null;
   unit_price: number | null;
   line_total: number | null;
+  package_weight: number | null; // waga w kg (przeliczona z gramów jeśli podana w gramach)
 }
 
 export interface ExtractedInvoiceData {
