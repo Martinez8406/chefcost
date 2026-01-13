@@ -6,13 +6,15 @@ import { MonthlyInvoiceList } from '@/components/MonthlyInvoiceList';
 import { MonthlyFoodCostSummary } from '@/components/MonthlyFoodCostSummary';
 import { MultiPageNotice } from '@/components/MultiPageNotice';
 import { EditableGrossAmount } from '@/components/EditableGrossAmount';
+import { StaffUsageInput } from '@/components/StaffUsageInput';
+import { StaffUsageList } from '@/components/StaffUsageList';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Table, Code, PieChart, FileText } from 'lucide-react';
+import { Sparkles, Table, Code, PieChart, FileText, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { ExtractedInvoiceData, InvoiceEntry } from '@/types/invoice';
+import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
 
 const Index = () => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -24,7 +26,18 @@ const Index = () => {
   const [invoices, setInvoices] = useState<InvoiceEntry[]>([]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('invoices');
+  
+  // Staff usage state
+  const [staffUsages, setStaffUsages] = useState<StaffUsageEntry[]>([]);
 
+  const handleAddStaffUsage = useCallback((usage: StaffUsageEntry) => {
+    setStaffUsages(prev => [...prev, usage]);
+  }, []);
+
+  const handleDeleteStaffUsage = useCallback((id: string) => {
+    setStaffUsages(prev => prev.filter(u => u.id !== id));
+    toast.success('Zużycie usunięte');
+  }, []);
   const handleFilesSelect = useCallback((files: File[]) => {
     setSelectedFiles(prev => [...prev, ...files]);
     setCurrentExtractedData(null);
@@ -156,7 +169,7 @@ const Index = () => {
 
           {/* Main Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full max-w-md mx-auto grid-cols-3">
+            <TabsList className="grid w-full max-w-lg mx-auto grid-cols-4">
               <TabsTrigger value="upload" className="gap-2">
                 <Sparkles className="w-4 h-4" />
                 Nowa faktura
@@ -164,6 +177,10 @@ const Index = () => {
               <TabsTrigger value="invoices" className="gap-2">
                 <FileText className="w-4 h-4" />
                 Lista ({invoices.length})
+              </TabsTrigger>
+              <TabsTrigger value="staff" className="gap-2">
+                <Users className="w-4 h-4" />
+                Personel
               </TabsTrigger>
               <TabsTrigger value="foodcost" className="gap-2">
                 <PieChart className="w-4 h-4" />
@@ -291,6 +308,17 @@ const Index = () => {
                     </p>
                   </div>
                 )}
+              </div>
+            </TabsContent>
+
+            {/* Staff Usage Tab */}
+            <TabsContent value="staff" className="mt-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <StaffUsageInput onAddUsage={handleAddStaffUsage} />
+                <StaffUsageList 
+                  usages={staffUsages} 
+                  onDeleteUsage={handleDeleteStaffUsage} 
+                />
               </div>
             </TabsContent>
 

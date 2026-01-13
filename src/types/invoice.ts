@@ -22,3 +22,13 @@ export interface InvoiceEntry {
   createdAt: Date;
   editedTotalGross: number | null;
 }
+
+export interface StaffUsageEntry {
+  id: string;
+  product_base: string;
+  product_variant: string;
+  quantity_used: string;
+  cost_purpose: string;
+  note: string;
+  createdAt: Date;
+}
