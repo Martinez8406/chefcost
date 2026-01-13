@@ -9,29 +9,32 @@ const corsHeaders = {
 };
 
 const systemPrompt = `Jesteś asystentem analityki biznesowej w branży gastronomicznej.
-Wyodrębniasz ustrukturyzowane dane z faktur dostawców restauracyjnych.
+Wyodrębniasz ustrukturyzowane dane z dokumentów zakupowych restauracji.
+Dokument może być FAKTURĄ lub PARAGONEM.
 Dane wejściowe mogą zawierać błędy OCR, brakujące formatowanie lub mieszane języki (polski/angielski).
 
 Twoim zadaniem jest zidentyfikowanie i wyodrębnienie TYLKO następujących informacji:
 
-- supplier_name: Nazwa dostawcy/sprzedawcy
+- supplier_name: Nazwa dostawcy/sprzedawcy (lub nazwa sklepu z paragonu). Jeśli brak - zwróć null.
 - invoice_date: Data w formacie YYYY-MM-DD
-- total_gross: Całkowita kwota brutto faktury jako liczba (bez waluty)
+- total_gross: Całkowita kwota brutto dokumentu jako liczba (bez waluty) - TO POLE JEST WYMAGANE
 - line_items: Tablica pozycji zawierająca:
   - product_name: Nazwa produktu (znormalizowana, bez zbędnych symboli)
   - quantity: Ilość jako tekst (np. "10 kg", "5 szt")
   - unit_price: Cena jednostkowa jako liczba bez waluty
-  - line_total: Wartość brutto pozycji jako liczba (ilość × cena lub wartość z faktury)
+  - line_total: Wartość brutto pozycji jako liczba
 
-Zasady:
-- Używaj TYLKO kwot brutto z faktur
+WAŻNE ZASADY:
+- Używaj TYLKO kwot brutto z dokumentów
 - NIE obliczaj podatku VAT oddzielnie - używaj kwot brutto
 - NIE szacuj ani nie zgaduj brakujących wartości
 - Jeśli wartość jest niejasna lub brakuje jej, zwróć null
 - Normalizuj nazwy produktów (usuń zbędne symbole)
+- Jeśli pozycje są niekompletne lub nieczytelne, zwróć PUSTĄ TABLICĘ line_items: []
+- ZAWSZE wyodrębnij total_gross i invoice_date, nawet jeśli pozycje są niedostępne
 - Wygeneruj TYLKO prawidłowy JSON, bez wyjaśnień, bez markdown
 
-Przykładowe dane wyjściowe:
+Przykładowe dane wyjściowe dla kompletnego dokumentu:
 {
   "supplier_name": "Hurtownia ABC",
   "invoice_date": "2024-01-15",
@@ -39,6 +42,14 @@ Przykładowe dane wyjściowe:
   "line_items": [
     {"product_name": "Mąka pszenna", "quantity": "25 kg", "unit_price": 3.50, "line_total": 87.50}
   ]
+}
+
+Przykładowe dane wyjściowe gdy pozycje są nieczytelne:
+{
+  "supplier_name": "Sklep Spożywczy",
+  "invoice_date": "2024-01-15",
+  "total_gross": 156.80,
+  "line_items": []
 }`;
 
 serve(async (req) => {
