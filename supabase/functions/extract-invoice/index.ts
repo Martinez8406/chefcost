@@ -20,7 +20,9 @@ Twoim zadaniem jest zidentyfikowanie i wyodrębnienie TYLKO następujących info
 - invoice_number: Numer faktury/dokumentu (np. "FV/2024/01/123", "1234/2024"). Jeśli brak lub nieczytelny - zwróć null.
 - total_gross: JEDYNA końcowa kwota brutto całego dokumentu jako liczba (bez waluty) - TO POLE JEST KLUCZOWE
 - line_items: Tablica pozycji (jeśli czytelne), każda zawiera:
-  - product_name: Nazwa produktu (znormalizowana, bez zbędnych symboli)
+  - product_name: Oryginalna nazwa produktu z faktury (znormalizowana, bez zbędnych symboli)
+  - base_product: Produkt bazowy - krótka, ogólna nazwa produktu
+  - variant: Wariant technologiczny - opis cech produktu (kość, skóra, klasa jakości). Jeśli brak informacji - ustaw "standard"
   - quantity: Ilość jako tekst (np. "10 kg", "5 szt")
   - unit_price: Cena jednostkowa jako liczba bez waluty
   - line_total: Wartość brutto pozycji jako liczba
@@ -36,6 +38,22 @@ ZASADY DLA invoice_number:
 - Szukaj numeru faktury oznaczonego jako: "Nr", "Numer", "Faktura nr", "FV", "Nr dokumentu"
 - Zachowaj oryginalny format numeru (np. "FV/2024/01/123")
 - Dla paragonów może nie być numeru - wtedy zwróć null
+
+ZASADY KLASYFIKACJI PRODUKTÓW (base_product i variant):
+- Produkt bazowy ma być KRÓTKI i OGÓLNY (np. "Pierś z kurczaka", "Filet z łososia", "Mąka pszenna")
+- Wariant opisuje:
+  - Obecność kości (z kością, bez kości)
+  - Obecność skóry (ze skórą, bez skóry)
+  - Klasę jakości (premium, kl. A, kl. B, świeży, mrożony)
+  - Stan przetworzenia (filet, całe, krojone)
+- Jeśli brak informacji o wariancie → ustaw "standard"
+- NIE zgaduj brakujących cech
+
+Przykłady klasyfikacji:
+- "Pierś kurczaka premium z kością i skórą" → base_product: "Pierś z kurczaka", variant: "z kością i skórą (premium)"
+- "Filet z piersi kurczaka świeży" → base_product: "Pierś z kurczaka", variant: "filet"
+- "Kurczak pierś kl. A" → base_product: "Pierś z kurczaka", variant: "standard"
+- "Łosoś filet bez skóry" → base_product: "Filet z łososia", variant: "bez skóry"
 
 POZOSTAŁE ZASADY:
 - Używaj TYLKO kwot brutto z dokumentów
@@ -55,7 +73,8 @@ Przykładowe dane wyjściowe dla kompletnego dokumentu:
   "invoice_number": "FV/2024/01/123",
   "total_gross": 1250.50,
   "line_items": [
-    {"product_name": "Mąka pszenna", "quantity": "25 kg", "unit_price": 3.50, "line_total": 87.50}
+    {"product_name": "Pierś kurczaka premium z kością", "base_product": "Pierś z kurczaka", "variant": "z kością (premium)", "quantity": "10 kg", "unit_price": 15.50, "line_total": 155.00},
+    {"product_name": "Mąka pszenna typ 500", "base_product": "Mąka pszenna", "variant": "standard", "quantity": "25 kg", "unit_price": 3.50, "line_total": 87.50}
   ]
 }
 
