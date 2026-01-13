@@ -54,7 +54,8 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="font-semibold">Nazwa produktu</TableHead>
+                <TableHead className="font-semibold">Produkt bazowy</TableHead>
+                <TableHead className="font-semibold">Wariant</TableHead>
                 <TableHead className="font-semibold">Ilość</TableHead>
                 <TableHead className="font-semibold text-right">Cena jedn.</TableHead>
                 <TableHead className="font-semibold text-right">Wartość brutto</TableHead>
@@ -65,7 +66,12 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
                 data.line_items.map((item, index) => (
                   <TableRow key={index}>
                     <TableCell className="font-medium">
-                      {item.product_name || <span className="text-muted-foreground">—</span>}
+                      {item.base_product || item.product_name || <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-normal">
+                        {item.variant || 'standard'}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       {item.quantity || <span className="text-muted-foreground">—</span>}
@@ -86,7 +92,7 @@ export const ExtractedDataTable = ({ data }: ExtractedDataTableProps) => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                     Nie znaleziono pozycji
                   </TableCell>
                 </TableRow>

@@ -1,5 +1,7 @@
 export interface LineItem {
   product_name: string | null;
+  base_product: string | null;
+  variant: string | null;
   quantity: string | null;
   unit_price: number | null;
   line_total: number | null;
