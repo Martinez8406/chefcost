@@ -17,6 +17,7 @@ Twoim zadaniem jest zidentyfikowanie i wyodrębnienie TYLKO następujących info
 
 - supplier_name: Nazwa dostawcy/sprzedawcy (lub nazwa sklepu z paragonu). Jeśli brak - zwróć null.
 - invoice_date: Data w formacie YYYY-MM-DD. Jeśli nieczytelna - zwróć null.
+- invoice_number: Numer faktury/dokumentu (np. "FV/2024/01/123", "1234/2024"). Jeśli brak lub nieczytelny - zwróć null.
 - total_gross: JEDYNA końcowa kwota brutto całego dokumentu jako liczba (bez waluty) - TO POLE JEST KLUCZOWE
 - line_items: Tablica pozycji (jeśli czytelne), każda zawiera:
   - product_name: Nazwa produktu (znormalizowana, bez zbędnych symboli)
@@ -29,7 +30,12 @@ KRYTYCZNE ZASADY DLA total_gross:
 - Preferuj kwoty oznaczone jako: "RAZEM BRUTTO", "SUMA BRUTTO", "DO ZAPŁATY", "KWOTA DO ZAPŁATY", "RAZEM", "SUMA", "TOTAL"
 - NIE sumuj kwot z poszczególnych stron - szukaj końcowej sumy
 - Jeśli znajdziesz kilka możliwych kwot końcowych - wybierz NAJWYŻSZĄ
-- Ignoruj: VAT, NIP, numer dokumentu, rabaty przy wyborze kwoty końcowej
+- Ignoruj: VAT, NIP, rabaty przy wyborze kwoty końcowej
+
+ZASADY DLA invoice_number:
+- Szukaj numeru faktury oznaczonego jako: "Nr", "Numer", "Faktura nr", "FV", "Nr dokumentu"
+- Zachowaj oryginalny format numeru (np. "FV/2024/01/123")
+- Dla paragonów może nie być numeru - wtedy zwróć null
 
 POZOSTAŁE ZASADY:
 - Używaj TYLKO kwot brutto z dokumentów
@@ -46,6 +52,7 @@ Przykładowe dane wyjściowe dla kompletnego dokumentu:
 {
   "supplier_name": "Hurtownia ABC",
   "invoice_date": "2024-01-15",
+  "invoice_number": "FV/2024/01/123",
   "total_gross": 1250.50,
   "line_items": [
     {"product_name": "Mąka pszenna", "quantity": "25 kg", "unit_price": 3.50, "line_total": 87.50}
@@ -56,6 +63,7 @@ Przykładowe dane wyjściowe gdy pozycje są nieczytelne:
 {
   "supplier_name": "Sklep Spożywczy",
   "invoice_date": "2024-01-15",
+  "invoice_number": null,
   "total_gross": 156.80,
   "line_items": []
 }`;

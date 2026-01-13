@@ -2,34 +2,32 @@ import { useState, useCallback } from 'react';
 import { FileUploadZone } from '@/components/FileUploadZone';
 import { ExtractedDataTable } from '@/components/ExtractedDataTable';
 import { JsonViewer } from '@/components/JsonViewer';
-import { FoodCostCalculator } from '@/components/FoodCostCalculator';
+import { MonthlyInvoiceList } from '@/components/MonthlyInvoiceList';
+import { MonthlyFoodCostSummary } from '@/components/MonthlyFoodCostSummary';
+import { MultiPageNotice } from '@/components/MultiPageNotice';
+import { EditableGrossAmount } from '@/components/EditableGrossAmount';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Table, Code } from 'lucide-react';
+import { Sparkles, Table, Code, PieChart, FileText } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-
-interface ExtractedInvoiceData {
-  supplier_name: string | null;
-  invoice_date: string | null;
-  total_gross: number | null;
-  line_items: Array<{
-    product_name: string;
-    quantity: string;
-    unit_price: number | null;
-    line_total: number | null;
-  }>;
-}
+import { ExtractedInvoiceData, InvoiceEntry } from '@/types/invoice';
 
 const Index = () => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [extractedData, setExtractedData] = useState<ExtractedInvoiceData | null>(null);
+  const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
+  const [currentPageCount, setCurrentPageCount] = useState(0);
+  
+  // Monthly invoices state
+  const [invoices, setInvoices] = useState<InvoiceEntry[]>([]);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>('invoices');
 
   const handleFilesSelect = useCallback((files: File[]) => {
     setSelectedFiles(prev => [...prev, ...files]);
-    setExtractedData(null);
+    setCurrentExtractedData(null);
   }, []);
 
   const handleRemoveFile = useCallback((index: number) => {
@@ -38,7 +36,8 @@ const Index = () => {
 
   const handleClear = useCallback(() => {
     setSelectedFiles([]);
-    setExtractedData(null);
+    setCurrentExtractedData(null);
+    setCurrentPageCount(0);
     setIsProcessing(false);
   }, []);
 
@@ -48,7 +47,6 @@ const Index = () => {
       reader.readAsDataURL(file);
       reader.onload = () => {
         const result = reader.result as string;
-        // Remove the data URL prefix to get pure base64
         const base64 = result.split(',')[1];
         resolve(base64);
       };
@@ -62,7 +60,6 @@ const Index = () => {
     setIsProcessing(true);
     
     try {
-      // Convert all files to base64
       const images = await Promise.all(
         selectedFiles.map(async (file) => ({
           base64: await fileToBase64(file),
@@ -70,7 +67,6 @@ const Index = () => {
         }))
       );
 
-      // Call the edge function with all images
       const { data, error } = await supabase.functions.invoke('extract-invoice', {
         body: { images }
       });
@@ -88,7 +84,9 @@ const Index = () => {
       }
 
       if (data?.data) {
-        setExtractedData(data.data);
+        const extractedData = data.data as ExtractedInvoiceData;
+        setCurrentExtractedData(extractedData);
+        setCurrentPageCount(selectedFiles.length);
         toast.success('Dane zostały wyodrębnione!');
       }
     } catch (err) {
@@ -99,11 +97,51 @@ const Index = () => {
     }
   }, [selectedFiles]);
 
+  const handleAddToMonth = useCallback(() => {
+    if (!currentExtractedData) return;
+
+    const newInvoice: InvoiceEntry = {
+      id: crypto.randomUUID(),
+      data: currentExtractedData,
+      pageCount: currentPageCount,
+      createdAt: new Date(),
+      editedTotalGross: null
+    };
+
+    setInvoices(prev => [...prev, newInvoice]);
+    setSelectedInvoiceId(newInvoice.id);
+    setActiveTab('invoices');
+    handleClear();
+    toast.success('Faktura dodana do listy');
+  }, [currentExtractedData, currentPageCount, handleClear]);
+
+  const handleSelectInvoice = useCallback((invoice: InvoiceEntry) => {
+    setSelectedInvoiceId(invoice.id);
+  }, []);
+
+  const handleDeleteInvoice = useCallback((id: string) => {
+    setInvoices(prev => prev.filter(inv => inv.id !== id));
+    if (selectedInvoiceId === id) {
+      setSelectedInvoiceId(null);
+    }
+    toast.success('Faktura usunięta');
+  }, [selectedInvoiceId]);
+
+  const handleUpdateGrossAmount = useCallback((invoiceId: string, newValue: number | null) => {
+    setInvoices(prev => prev.map(inv => 
+      inv.id === invoiceId 
+        ? { ...inv, editedTotalGross: newValue }
+        : inv
+    ));
+  }, []);
+
+  const selectedInvoice = invoices.find(inv => inv.id === selectedInvoiceId);
+
   return (
     <div className="min-h-screen bg-background gradient-subtle">
       <Header />
       
-      <main className="container max-w-5xl mx-auto px-4 py-8">
+      <main className="container max-w-6xl mx-auto px-4 py-8">
         <div className="space-y-8">
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
@@ -112,84 +150,157 @@ const Index = () => {
             </h2>
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
-              Obsługuje wielostronicowe dokumenty, błędy OCR i mieszane języki.
+              Oblicz Food Cost za dany miesiąc.
             </p>
           </div>
 
-          {/* Upload Section */}
-          <div className="space-y-4">
-            <FileUploadZone
-              onFilesSelect={handleFilesSelect}
-              selectedFiles={selectedFiles}
-              onClear={handleClear}
-              onRemoveFile={handleRemoveFile}
-              isProcessing={isProcessing}
-            />
+          {/* Main Tabs */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full max-w-md mx-auto grid-cols-3">
+              <TabsTrigger value="upload" className="gap-2">
+                <Sparkles className="w-4 h-4" />
+                Nowa faktura
+              </TabsTrigger>
+              <TabsTrigger value="invoices" className="gap-2">
+                <FileText className="w-4 h-4" />
+                Lista ({invoices.length})
+              </TabsTrigger>
+              <TabsTrigger value="foodcost" className="gap-2">
+                <PieChart className="w-4 h-4" />
+                Food Cost
+              </TabsTrigger>
+            </TabsList>
 
-            {selectedFiles.length > 0 && !extractedData && !isProcessing && (
-              <div className="flex justify-center animate-fade-in">
-                <Button 
-                  size="lg" 
-                  onClick={handleExtract}
-                  className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated"
-                >
-                  <Sparkles className="w-5 h-5" />
-                  Wyodrębnij dane
-                </Button>
-              </div>
-            )}
-          </div>
+            {/* Upload Tab */}
+            <TabsContent value="upload" className="mt-6 space-y-6">
+              <FileUploadZone
+                onFilesSelect={handleFilesSelect}
+                selectedFiles={selectedFiles}
+                onClear={handleClear}
+                onRemoveFile={handleRemoveFile}
+                isProcessing={isProcessing}
+              />
 
-          {/* Results Section */}
-          {extractedData && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-semibold text-foreground">Wyodrębnione dane</h3>
-                <Button variant="outline" onClick={handleClear}>
-                  Przetwórz kolejną
-                </Button>
-              </div>
-
-              <Tabs defaultValue="table" className="w-full">
-                <TabsList className="grid w-full max-w-xs grid-cols-2">
-                  <TabsTrigger value="table" className="gap-2">
-                    <Table className="w-4 h-4" />
-                    Tabela
-                  </TabsTrigger>
-                  <TabsTrigger value="json" className="gap-2">
-                    <Code className="w-4 h-4" />
-                    JSON
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="table" className="mt-6 space-y-6">
-                  <ExtractedDataTable data={extractedData} />
-                  <FoodCostCalculator totalGross={extractedData.total_gross} />
-                </TabsContent>
-                <TabsContent value="json" className="mt-6">
-                  <JsonViewer data={extractedData} />
-                </TabsContent>
-              </Tabs>
-            </div>
-          )}
-
-          {/* Feature Highlights */}
-          {!extractedData && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
-              {[
-                { title: "Wielostronicowe", desc: "Dodaj wiele zdjęć jednego dokumentu" },
-                { title: "Wielojęzyczne", desc: "Obsługuje faktury polskie i angielskie" },
-                { title: "Inteligentne parsowanie", desc: "Wyciąga końcową kwotę brutto" },
-              ].map((feature, i) => (
-                <div 
-                  key={i}
-                  className="bg-card border border-border rounded-lg p-5 shadow-elevated"
-                >
-                  <h4 className="font-semibold text-foreground mb-1">{feature.title}</h4>
-                  <p className="text-sm text-muted-foreground">{feature.desc}</p>
+              {selectedFiles.length > 0 && !currentExtractedData && !isProcessing && (
+                <div className="flex justify-center animate-fade-in">
+                  <Button 
+                    size="lg" 
+                    onClick={handleExtract}
+                    className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                    Wyodrębnij dane
+                  </Button>
                 </div>
-              ))}
-            </div>
-          )}
+              )}
+
+              {/* Extraction Results */}
+              {currentExtractedData && (
+                <div className="space-y-6 animate-slide-up">
+                  <MultiPageNotice pageCount={currentPageCount} />
+                  
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xl font-semibold text-foreground">Wyodrębnione dane</h3>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={handleClear}>
+                        Anuluj
+                      </Button>
+                      <Button onClick={handleAddToMonth} className="gap-2 gradient-primary">
+                        <FileText className="w-4 h-4" />
+                        Dodaj do miesiąca
+                      </Button>
+                    </div>
+                  </div>
+
+                  <Tabs defaultValue="table" className="w-full">
+                    <TabsList className="grid w-full max-w-xs grid-cols-2">
+                      <TabsTrigger value="table" className="gap-2">
+                        <Table className="w-4 h-4" />
+                        Tabela
+                      </TabsTrigger>
+                      <TabsTrigger value="json" className="gap-2">
+                        <Code className="w-4 h-4" />
+                        JSON
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="table" className="mt-6">
+                      <ExtractedDataTable data={currentExtractedData} />
+                    </TabsContent>
+                    <TabsContent value="json" className="mt-6">
+                      <JsonViewer data={currentExtractedData} />
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              )}
+
+              {/* Feature Highlights */}
+              {!currentExtractedData && selectedFiles.length === 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
+                  {[
+                    { title: "Wielostronicowe", desc: "Dodaj wiele zdjęć jednego dokumentu" },
+                    { title: "Wielojęzyczne", desc: "Obsługuje faktury polskie i angielskie" },
+                    { title: "Inteligentne parsowanie", desc: "Wyciąga końcową kwotę brutto" },
+                  ].map((feature, i) => (
+                    <div 
+                      key={i}
+                      className="bg-card border border-border rounded-lg p-5 shadow-elevated"
+                    >
+                      <h4 className="font-semibold text-foreground mb-1">{feature.title}</h4>
+                      <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* Invoices List Tab */}
+            <TabsContent value="invoices" className="mt-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <MonthlyInvoiceList
+                  invoices={invoices}
+                  onSelectInvoice={handleSelectInvoice}
+                  onDeleteInvoice={handleDeleteInvoice}
+                  selectedInvoiceId={selectedInvoiceId}
+                />
+                
+                {selectedInvoice && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-foreground">
+                      Szczegóły faktury
+                    </h3>
+                    
+                    <MultiPageNotice pageCount={selectedInvoice.pageCount} />
+                    
+                    <EditableGrossAmount
+                      originalValue={selectedInvoice.data.total_gross}
+                      editedValue={selectedInvoice.editedTotalGross}
+                      onSave={(value) => handleUpdateGrossAmount(selectedInvoice.id, value)}
+                    />
+                    
+                    <ExtractedDataTable data={{
+                      ...selectedInvoice.data,
+                      total_gross: selectedInvoice.editedTotalGross ?? selectedInvoice.data.total_gross
+                    }} />
+                  </div>
+                )}
+                
+                {!selectedInvoice && invoices.length > 0 && (
+                  <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
+                    <p className="text-muted-foreground">
+                      Wybierz fakturę z listy, aby zobaczyć szczegóły
+                    </p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            {/* Food Cost Tab */}
+            <TabsContent value="foodcost" className="mt-6">
+              <div className="max-w-xl mx-auto">
+                <MonthlyFoodCostSummary invoices={invoices} />
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
     </div>
