@@ -29,8 +29,11 @@ export interface StaffUsageEntry {
   product_base: string;
   product_variant: string;
   quantity_used: string;
-  unit_cost: number | null; // koszt jednostkowy w PLN
+  quantity_numeric: number | null; // ilość jako liczba
+  unit_price: number | null; // cena jednostkowa z faktury
+  total_cost: number | null; // całkowity koszt = ilość × cena
   cost_purpose: string;
   note: string;
+  matched_product: string | null; // nazwa dopasowanego produktu z faktury
   createdAt: Date;
 }

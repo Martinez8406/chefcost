@@ -8,11 +8,14 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const systemPrompt = `Jesteś asystentem do rejestrowania zużycia asortymentu na potrzeby personelu w gastronomii.
+const buildSystemPrompt = (invoiceProducts: string) => `Jesteś asystentem do rejestrowania zużycia asortymentu na potrzeby personelu w gastronomii.
 
 Użytkownik wpisuje nazwę produktu oraz ilość zużytą na posiłki pracownicze w NATURALNYM JĘZYKU.
 
-Twoim zadaniem jest wyodrębnienie strukturyzowanych danych z tekstu użytkownika.
+Twoim zadaniem jest wyodrębnienie strukturyzowanych danych z tekstu użytkownika ORAZ dopasowanie produktu do listy produktów z faktur.
+
+DOSTĘPNE PRODUKTY Z FAKTUR:
+${invoiceProducts || 'Brak produktów z faktur'}
 
 Zasady:
 - Domyślne przeznaczenie kosztu to "personel"
@@ -21,27 +24,29 @@ Zasady:
 - Wariant opisuje formę produktu (np. "mielona", "filet", "udziec", "pierś")
 - Jeśli wariant nie jest podany — wybierz najbardziej prawdopodobny lub "standard"
 - Ilość powinna zawierać jednostkę (np. "5 kg", "2 szt", "1.5 l")
-- Jeśli użytkownik podaje koszt/cenę (np. "po 25 zł/kg", "za 50 zł", "kosztowało 30 zł") — wyciągnij koszt jednostkowy jako liczbę (bez jednostki)
-- Jeśli brak informacji o cenie — ustaw unit_cost na null
-- Nie zgaduj brakujących wartości ceny
-- Notatka powinna zawierać dodatkowe informacje z tekstu (np. "kotlety mielone", "zupa")
+- quantity_numeric to TYLKO liczba bez jednostki (np. dla "5 kg" to 5, dla "2.5 l" to 2.5)
+- KRYTYCZNE: Dopasuj produkt do listy produktów z faktur i pobierz unit_price (cenę za jednostkę)
+- Jeśli znajdziesz pasujący produkt — ustaw matched_product na nazwę produktu z faktury i unit_price na cenę
+- Jeśli nie znajdziesz pasującego produktu — ustaw matched_product i unit_price na null
+- total_cost = quantity_numeric × unit_price (jeśli oba są dostępne, w przeciwnym razie null)
+- Notatka powinna zawierać dodatkowe informacje z tekstu
 
-Przykłady:
-- "Zrobiliśmy dziś kotlety mielone z wieprzowiny dla personelu – zeszło około 5 kg po 18 zł/kg"
-  → product_base: "Wieprzowina", product_variant: "mielona", quantity_used: "5 kg", unit_cost: 18, note: "kotlety mielone"
+Przykłady dopasowania:
+- Użytkownik: "5 kg wieprzowiny mielonej" + Faktura ma "Wieprzowina mielona, 18.50 zł/kg"
+  → unit_price: 18.50, matched_product: "Wieprzowina mielona", total_cost: 92.50
 
-- "Na obiad dla pracowników użyliśmy 3 piersi kurczaka"
-  → product_base: "Kurczak", product_variant: "pierś", quantity_used: "3 szt", unit_cost: null, note: "obiad dla pracowników"
-
-- "Zeszło 2 kg ryżu na posiłki pracownicze za 8 zł/kg"
-  → product_base: "Ryż", product_variant: "standard", quantity_used: "2 kg", unit_cost: 8, note: "posiłki pracownicze"
+- Użytkownik: "3 piersi kurczaka" + Faktura ma "Kurczak pierś bez kości, 25 zł/kg"
+  → unit_price: 25, matched_product: "Kurczak pierś bez kości", total_cost: 75
 
 Zwróć WYŁĄCZNIE poprawny JSON bez dodatkowych komentarzy:
 {
   "product_base": "",
   "product_variant": "",
   "quantity_used": "",
-  "unit_cost": null,
+  "quantity_numeric": null,
+  "unit_price": null,
+  "total_cost": null,
+  "matched_product": null,
   "cost_purpose": "personel",
   "note": ""
 }`;
@@ -52,7 +57,7 @@ serve(async (req) => {
   }
 
   try {
-    const { userInput } = await req.json();
+    const { userInput, invoiceLineItems } = await req.json();
     
     if (!userInput || typeof userInput !== 'string') {
       return new Response(
@@ -69,7 +74,23 @@ serve(async (req) => {
       );
     }
 
+    // Build invoice products list for the prompt
+    let invoiceProducts = '';
+    if (invoiceLineItems && Array.isArray(invoiceLineItems) && invoiceLineItems.length > 0) {
+      invoiceProducts = invoiceLineItems
+        .filter((item: any) => item.product_name && item.unit_price)
+        .map((item: any) => {
+          const name = item.product_name;
+          const base = item.base_product || '';
+          const variant = item.variant || '';
+          const price = item.unit_price;
+          return `- "${name}" (bazowy: ${base}, wariant: ${variant}) - cena: ${price} zł/jednostkę`;
+        })
+        .join('\n');
+    }
+
     console.log('Processing staff usage input:', userInput);
+    console.log('Available invoice products:', invoiceProducts || 'none');
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -80,7 +101,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
         messages: [
-          { role: 'system', content: systemPrompt },
+          { role: 'system', content: buildSystemPrompt(invoiceProducts) },
           { role: 'user', content: userInput }
         ],
         max_tokens: 1000,

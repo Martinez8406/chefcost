@@ -314,7 +314,10 @@ const Index = () => {
             {/* Staff Usage Tab */}
             <TabsContent value="staff" className="mt-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <StaffUsageInput onAddUsage={handleAddStaffUsage} />
+                <StaffUsageInput 
+                  onAddUsage={handleAddStaffUsage} 
+                  invoiceLineItems={invoices.flatMap(inv => inv.data.line_items)}
+                />
                 <StaffUsageList 
                   usages={staffUsages} 
                   onDeleteUsage={handleDeleteStaffUsage} 
