@@ -10,10 +10,11 @@ import { EditableGrossAmount } from '@/components/EditableGrossAmount';
 import { StaffUsageInput } from '@/components/StaffUsageInput';
 import { StaffUsageList } from '@/components/StaffUsageList';
 import { MonthPicker } from '@/components/MonthPicker';
+import { PriceAlerts } from '@/components/PriceAlerts';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2 } from 'lucide-react';
+import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
@@ -243,7 +244,7 @@ const Index = () => {
 
           {/* Main Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full max-w-lg mx-auto grid-cols-4">
+            <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-5">
               <TabsTrigger value="upload" className="gap-2">
                 <Sparkles className="w-4 h-4" />
                 Nowa faktura
@@ -259,6 +260,10 @@ const Index = () => {
               <TabsTrigger value="foodcost" className="gap-2">
                 <PieChart className="w-4 h-4" />
                 Food Cost
+              </TabsTrigger>
+              <TabsTrigger value="alerts" className="gap-2">
+                <AlertTriangle className="w-4 h-4" />
+                Alerty
               </TabsTrigger>
             </TabsList>
 
@@ -414,6 +419,15 @@ const Index = () => {
                 <MonthlyFoodCostSummary 
                   invoices={filteredInvoices} 
                   staffUsages={filteredStaffUsages}
+                  selectedMonth={selectedMonth}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="alerts" className="mt-6">
+              <div className="max-w-2xl mx-auto">
+                <PriceAlerts 
+                  invoices={invoices}
                   selectedMonth={selectedMonth}
                 />
               </div>
