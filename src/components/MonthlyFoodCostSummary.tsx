@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { InvoiceEntry } from '@/types/invoice';
+import { InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,9 +7,10 @@ import { Calculator, TrendingDown, TrendingUp, Minus, PieChart } from 'lucide-re
 
 interface MonthlyFoodCostSummaryProps {
   invoices: InvoiceEntry[];
+  staffUsages: StaffUsageEntry[];
 }
 
-export const MonthlyFoodCostSummary = ({ invoices }: MonthlyFoodCostSummaryProps) => {
+export const MonthlyFoodCostSummary = ({ invoices, staffUsages }: MonthlyFoodCostSummaryProps) => {
   const [revenue, setRevenue] = useState<string>('');
 
   const totalGross = useMemo(() => {
@@ -19,16 +20,22 @@ export const MonthlyFoodCostSummary = ({ invoices }: MonthlyFoodCostSummaryProps
     }, 0);
   }, [invoices]);
 
+  const totalStaffCost = useMemo(() => {
+    return staffUsages.reduce((sum, usage) => sum + (usage.total_cost ?? 0), 0);
+  }, [staffUsages]);
+
+  const totalCost = totalGross + totalStaffCost;
+
   const foodCostResult = useMemo(() => {
     const revenueNum = parseFloat(revenue);
     
-    if (totalGross === 0 || isNaN(revenueNum) || revenueNum <= 0) {
+    if (totalCost === 0 || isNaN(revenueNum) || revenueNum <= 0) {
       return null;
     }
     
-    const percentage = (totalGross / revenueNum) * 100;
+    const percentage = (totalCost / revenueNum) * 100;
     return Math.round(percentage * 100) / 100;
-  }, [totalGross, revenue]);
+  }, [totalCost, revenue]);
 
   const getCostStatus = (percentage: number | null) => {
     if (percentage === null) return { label: 'Wprowadź dane', color: 'text-muted-foreground', icon: Minus, bgColor: 'bg-secondary' };
@@ -57,13 +64,19 @@ export const MonthlyFoodCostSummary = ({ invoices }: MonthlyFoodCostSummaryProps
         {/* Summary Stats */}
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-secondary/30 rounded-lg p-4">
-            <p className="text-sm text-muted-foreground mb-1">Liczba faktur</p>
-            <p className="text-2xl font-bold text-foreground">{invoices.length}</p>
-          </div>
-          <div className="bg-secondary/30 rounded-lg p-4">
-            <p className="text-sm text-muted-foreground mb-1">Suma kosztów brutto</p>
+            <p className="text-sm text-muted-foreground mb-1">Faktury ({invoices.length})</p>
             <p className="text-2xl font-bold font-mono text-foreground">{totalGross.toFixed(2)} PLN</p>
           </div>
+          <div className="bg-secondary/30 rounded-lg p-4">
+            <p className="text-sm text-muted-foreground mb-1">Personel ({staffUsages.length})</p>
+            <p className="text-2xl font-bold font-mono text-foreground">{totalStaffCost.toFixed(2)} PLN</p>
+          </div>
+        </div>
+        
+        {/* Total Cost */}
+        <div className="bg-primary/10 rounded-lg p-4 border border-primary/20">
+          <p className="text-sm text-muted-foreground mb-1">Łączny koszt</p>
+          <p className="text-3xl font-bold font-mono text-primary">{totalCost.toFixed(2)} PLN</p>
         </div>
 
         {/* Revenue Input */}
@@ -104,7 +117,10 @@ export const MonthlyFoodCostSummary = ({ invoices }: MonthlyFoodCostSummaryProps
           {foodCostResult !== null && (
             <div className="mt-4 pt-4 border-t border-border/50">
               <p className="text-xs text-muted-foreground">
-                Formuła: ({totalGross.toFixed(2)} PLN / {parseFloat(revenue).toFixed(2)} PLN) × 100 = {foodCostResult.toFixed(2)}%
+                Formuła: ({totalCost.toFixed(2)} PLN / {parseFloat(revenue).toFixed(2)} PLN) × 100 = {foodCostResult.toFixed(2)}%
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                (Faktury: {totalGross.toFixed(2)} + Personel: {totalStaffCost.toFixed(2)})
               </p>
             </div>
           )}
