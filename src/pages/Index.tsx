@@ -21,41 +21,39 @@ import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/inv
 import { useAuth } from '@/hooks/useAuth';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
-
 const Index = () => {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  
+  const {
+    user,
+    loading: authLoading
+  } = useAuth();
+
   // Redirect to auth if not logged in
   useEffect(() => {
     if (!authLoading && !user) {
       navigate('/auth');
     }
   }, [user, authLoading, navigate]);
-
-  const { 
-    invoices, 
-    loading: invoicesLoading, 
-    addInvoice, 
-    updateInvoiceGross, 
-    deleteInvoice 
+  const {
+    invoices,
+    loading: invoicesLoading,
+    addInvoice,
+    updateInvoiceGross,
+    deleteInvoice
   } = useInvoices(user?.id);
-  
-  const { 
-    staffUsages, 
-    loading: staffLoading, 
-    addStaffUsage, 
-    deleteStaffUsage 
+  const {
+    staffUsages,
+    loading: staffLoading,
+    addStaffUsage,
+    deleteStaffUsage
   } = useStaffUsages(user?.id);
-
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
   const [currentPageCount, setCurrentPageCount] = useState(0);
-  
+
   // Month filter state
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
-  
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('invoices');
 
@@ -63,10 +61,7 @@ const Index = () => {
   const filteredInvoices = useMemo(() => {
     return invoices.filter(inv => {
       const invoiceDate = inv.createdAt;
-      return (
-        invoiceDate.getMonth() === selectedMonth.getMonth() &&
-        invoiceDate.getFullYear() === selectedMonth.getFullYear()
-      );
+      return invoiceDate.getMonth() === selectedMonth.getMonth() && invoiceDate.getFullYear() === selectedMonth.getFullYear();
     });
   }, [invoices, selectedMonth]);
 
@@ -74,13 +69,9 @@ const Index = () => {
   const filteredStaffUsages = useMemo(() => {
     return staffUsages.filter(usage => {
       const usageDate = usage.createdAt;
-      return (
-        usageDate.getMonth() === selectedMonth.getMonth() &&
-        usageDate.getFullYear() === selectedMonth.getFullYear()
-      );
+      return usageDate.getMonth() === selectedMonth.getMonth() && usageDate.getFullYear() === selectedMonth.getFullYear();
     });
   }, [staffUsages, selectedMonth]);
-
   const handleAddStaffUsage = useCallback(async (usage: StaffUsageEntry) => {
     await addStaffUsage({
       product_base: usage.product_base,
@@ -91,30 +82,25 @@ const Index = () => {
       total_cost: usage.total_cost,
       cost_purpose: usage.cost_purpose,
       note: usage.note,
-      matched_product: usage.matched_product,
+      matched_product: usage.matched_product
     });
   }, [addStaffUsage]);
-
   const handleDeleteStaffUsage = useCallback(async (id: string) => {
     await deleteStaffUsage(id);
   }, [deleteStaffUsage]);
-
   const handleFilesSelect = useCallback((files: File[]) => {
     setSelectedFiles(prev => [...prev, ...files]);
     setCurrentExtractedData(null);
   }, []);
-
   const handleRemoveFile = useCallback((index: number) => {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   }, []);
-
   const handleClear = useCallback(() => {
     setSelectedFiles([]);
     setCurrentExtractedData(null);
     setCurrentPageCount(0);
     setIsProcessing(false);
   }, []);
-
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -127,36 +113,32 @@ const Index = () => {
       reader.onerror = reject;
     });
   };
-
   const handleExtract = useCallback(async () => {
     if (selectedFiles.length === 0) return;
-
     setIsProcessing(true);
-    
     try {
-      const images = await Promise.all(
-        selectedFiles.map(async (file) => ({
-          base64: await fileToBase64(file),
-          mimeType: file.type || 'image/jpeg'
-        }))
-      );
-
-      const { data, error } = await supabase.functions.invoke('extract-invoice', {
-        body: { images }
+      const images = await Promise.all(selectedFiles.map(async file => ({
+        base64: await fileToBase64(file),
+        mimeType: file.type || 'image/jpeg'
+      })));
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('extract-invoice', {
+        body: {
+          images
+        }
       });
-
       if (error) {
         console.error('Edge function error:', error);
         toast.error('Błąd podczas przetwarzania dokumentu');
         return;
       }
-
       if (data?.error) {
         console.error('API error:', data.error);
         toast.error(data.error);
         return;
       }
-
       if (data?.data) {
         const extractedData = data.data as ExtractedInvoiceData;
         setCurrentExtractedData(extractedData);
@@ -170,12 +152,9 @@ const Index = () => {
       setIsProcessing(false);
     }
   }, [selectedFiles]);
-
   const handleAddToMonth = useCallback(async () => {
     if (!currentExtractedData) return;
-
     const newInvoice = await addInvoice(currentExtractedData, currentPageCount);
-    
     if (newInvoice) {
       setSelectedInvoiceId(newInvoice.id);
       setActiveTab('invoices');
@@ -183,51 +162,40 @@ const Index = () => {
       toast.success('Faktura dodana do listy');
     }
   }, [currentExtractedData, currentPageCount, handleClear, addInvoice]);
-
   const handleSelectInvoice = useCallback((invoice: InvoiceEntry) => {
     setSelectedInvoiceId(invoice.id);
   }, []);
-
   const handleDeleteInvoice = useCallback(async (id: string) => {
     await deleteInvoice(id);
     if (selectedInvoiceId === id) {
       setSelectedInvoiceId(null);
     }
   }, [selectedInvoiceId, deleteInvoice]);
-
   const handleUpdateGrossAmount = useCallback(async (invoiceId: string, newValue: number | null) => {
     await updateInvoiceGross(invoiceId, newValue);
   }, [updateInvoiceGross]);
-
   const selectedInvoice = invoices.find(inv => inv.id === selectedInvoiceId);
 
   // Show loading while checking auth
   if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+    return <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+      </div>;
   }
 
   // Don't render if not authenticated
   if (!user) {
     return null;
   }
-
   const isDataLoading = invoicesLoading || staffLoading;
-
-  return (
-    <div className="min-h-screen bg-background gradient-subtle">
+  return <div className="min-h-screen bg-background gradient-subtle">
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-8">
         <div className="space-y-8">
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold text-foreground mb-3">
-              Wyodrębnij dane z faktur natychmiast
-            </h2>
+            <h2 className="text-3xl font-bold text-foreground mb-3">Wyodrębnij dane z faktur </h2>
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
               Oblicz Food Cost za dany miesiąc.
@@ -236,10 +204,7 @@ const Index = () => {
 
           {/* Month Picker */}
           <div className="flex justify-center mb-4">
-            <MonthPicker 
-              selectedMonth={selectedMonth} 
-              onMonthChange={setSelectedMonth} 
-            />
+            <MonthPicker selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} />
           </div>
 
           {/* Main Tabs */}
@@ -269,30 +234,17 @@ const Index = () => {
 
             {/* Upload Tab */}
             <TabsContent value="upload" className="mt-6 space-y-6">
-              <FileUploadZone
-                onFilesSelect={handleFilesSelect}
-                selectedFiles={selectedFiles}
-                onClear={handleClear}
-                onRemoveFile={handleRemoveFile}
-                isProcessing={isProcessing}
-              />
+              <FileUploadZone onFilesSelect={handleFilesSelect} selectedFiles={selectedFiles} onClear={handleClear} onRemoveFile={handleRemoveFile} isProcessing={isProcessing} />
 
-              {selectedFiles.length > 0 && !currentExtractedData && !isProcessing && (
-                <div className="flex justify-center animate-fade-in">
-                  <Button 
-                    size="lg" 
-                    onClick={handleExtract}
-                    className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated"
-                  >
+              {selectedFiles.length > 0 && !currentExtractedData && !isProcessing && <div className="flex justify-center animate-fade-in">
+                  <Button size="lg" onClick={handleExtract} className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated">
                     <Sparkles className="w-5 h-5" />
                     Wyodrębnij dane
                   </Button>
-                </div>
-              )}
+                </div>}
 
               {/* Extraction Results */}
-              {currentExtractedData && (
-                <div className="space-y-6 animate-slide-up">
+              {currentExtractedData && <div className="space-y-6 animate-slide-up">
                   <MultiPageNotice pageCount={currentPageCount} />
                   
                   <div className="flex items-center justify-between">
@@ -326,117 +278,78 @@ const Index = () => {
                       <JsonViewer data={currentExtractedData} />
                     </TabsContent>
                   </Tabs>
-                </div>
-              )}
+                </div>}
 
               {/* Feature Highlights */}
-              {!currentExtractedData && selectedFiles.length === 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
-                  {[
-                    { title: "Wielostronicowe", desc: "Dodaj wiele zdjęć jednego dokumentu" },
-                    { title: "Wielojęzyczne", desc: "Obsługuje faktury polskie i angielskie" },
-                    { title: "Inteligentne parsowanie", desc: "Wyciąga końcową kwotę brutto" },
-                  ].map((feature, i) => (
-                    <div 
-                      key={i}
-                      className="bg-card border border-border rounded-lg p-5 shadow-elevated"
-                    >
+              {!currentExtractedData && selectedFiles.length === 0 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
+                  {[{
+                title: "Wielostronicowe",
+                desc: "Dodaj wiele zdjęć jednego dokumentu"
+              }, {
+                title: "Wielojęzyczne",
+                desc: "Obsługuje faktury polskie i angielskie"
+              }, {
+                title: "Inteligentne parsowanie",
+                desc: "Wyciąga końcową kwotę brutto"
+              }].map((feature, i) => <div key={i} className="bg-card border border-border rounded-lg p-5 shadow-elevated">
                       <h4 className="font-semibold text-foreground mb-1">{feature.title}</h4>
                       <p className="text-sm text-muted-foreground">{feature.desc}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    </div>)}
+                </div>}
             </TabsContent>
 
             <TabsContent value="invoices" className="mt-6">
-              {isDataLoading ? (
-                <div className="flex items-center justify-center py-12">
+              {isDataLoading ? <div className="flex items-center justify-center py-12">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <MonthlyInvoiceList
-                    invoices={filteredInvoices}
-                    onSelectInvoice={handleSelectInvoice}
-                    onDeleteInvoice={handleDeleteInvoice}
-                    selectedInvoiceId={selectedInvoiceId}
-                  />
+                </div> : <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <MonthlyInvoiceList invoices={filteredInvoices} onSelectInvoice={handleSelectInvoice} onDeleteInvoice={handleDeleteInvoice} selectedInvoiceId={selectedInvoiceId} />
                   
-                  {selectedInvoice && (
-                    <div className="space-y-4">
+                  {selectedInvoice && <div className="space-y-4">
                       <h3 className="text-lg font-semibold text-foreground">
                         Szczegóły faktury
                       </h3>
                       
                       <MultiPageNotice pageCount={selectedInvoice.pageCount} />
                       
-                      <EditableGrossAmount
-                        originalValue={selectedInvoice.data.total_gross}
-                        editedValue={selectedInvoice.editedTotalGross}
-                        onSave={(value) => handleUpdateGrossAmount(selectedInvoice.id, value)}
-                      />
+                      <EditableGrossAmount originalValue={selectedInvoice.data.total_gross} editedValue={selectedInvoice.editedTotalGross} onSave={value => handleUpdateGrossAmount(selectedInvoice.id, value)} />
                       
                       <ExtractedDataTable data={{
-                        ...selectedInvoice.data,
-                        total_gross: selectedInvoice.editedTotalGross ?? selectedInvoice.data.total_gross
-                      }} />
-                    </div>
-                  )}
+                  ...selectedInvoice.data,
+                  total_gross: selectedInvoice.editedTotalGross ?? selectedInvoice.data.total_gross
+                }} />
+                    </div>}
                   
-                  {!selectedInvoice && filteredInvoices.length > 0 && (
-                    <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
+                  {!selectedInvoice && filteredInvoices.length > 0 && <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
                       <p className="text-muted-foreground">
                         Wybierz fakturę z listy, aby zobaczyć szczegóły
                       </p>
-                    </div>
-                  )}
-                </div>
-              )}
+                    </div>}
+                </div>}
             </TabsContent>
 
             <TabsContent value="staff" className="mt-6">
-              {isDataLoading ? (
-                <div className="flex items-center justify-center py-12">
+              {isDataLoading ? <div className="flex items-center justify-center py-12">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <StaffUsageInput 
-                    onAddUsage={handleAddStaffUsage} 
-                    invoiceLineItems={filteredInvoices.flatMap(inv => inv.data.line_items)}
-                  />
-                  <StaffUsageList 
-                    usages={filteredStaffUsages} 
-                    onDeleteUsage={handleDeleteStaffUsage} 
-                  />
-                </div>
-              )}
+                </div> : <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <StaffUsageInput onAddUsage={handleAddStaffUsage} invoiceLineItems={filteredInvoices.flatMap(inv => inv.data.line_items)} />
+                  <StaffUsageList usages={filteredStaffUsages} onDeleteUsage={handleDeleteStaffUsage} />
+                </div>}
             </TabsContent>
 
             <TabsContent value="foodcost" className="mt-6">
               <div className="max-w-xl mx-auto">
-                <MonthlyFoodCostSummary 
-                  invoices={filteredInvoices} 
-                  staffUsages={filteredStaffUsages}
-                  selectedMonth={selectedMonth}
-                />
+                <MonthlyFoodCostSummary invoices={filteredInvoices} staffUsages={filteredStaffUsages} selectedMonth={selectedMonth} />
               </div>
             </TabsContent>
 
             <TabsContent value="alerts" className="mt-6">
               <div className="max-w-2xl mx-auto">
-                <PriceAlerts 
-                  invoices={invoices}
-                  selectedMonth={selectedMonth}
-                />
+                <PriceAlerts invoices={invoices} selectedMonth={selectedMonth} />
               </div>
             </TabsContent>
           </Tabs>
         </div>
       </main>
-    </div>
-  );
+    </div>;
 };
-
 export default Index;
