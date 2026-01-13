@@ -97,12 +97,16 @@ export const MonthlyInvoiceList = ({
                   )}
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                  {invoice.data.invoice_date && (
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      {invoice.data.invoice_date}
-                    </span>
-                  )}
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {invoice.createdAt.toLocaleString('pl-PL', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </span>
                   {invoice.data.invoice_number && (
                     <span className="flex items-center gap-1">
                       Nr: {invoice.data.invoice_number}
