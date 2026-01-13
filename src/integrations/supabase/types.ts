@@ -14,7 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      invoices: {
+        Row: {
+          created_at: string
+          edited_total_gross: number | null
+          id: string
+          invoice_date: string | null
+          invoice_number: string | null
+          line_items: Json
+          page_count: number
+          supplier_name: string | null
+          total_gross: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          edited_total_gross?: number | null
+          id?: string
+          invoice_date?: string | null
+          invoice_number?: string | null
+          line_items?: Json
+          page_count?: number
+          supplier_name?: string | null
+          total_gross?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          edited_total_gross?: number | null
+          id?: string
+          invoice_date?: string | null
+          invoice_number?: string | null
+          line_items?: Json
+          page_count?: number
+          supplier_name?: string | null
+          total_gross?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      staff_usages: {
+        Row: {
+          cost_purpose: string | null
+          created_at: string
+          id: string
+          matched_product: string | null
+          note: string | null
+          product_base: string
+          product_variant: string | null
+          quantity_numeric: number | null
+          quantity_used: string
+          total_cost: number | null
+          unit_price: number | null
+          user_id: string
+        }
+        Insert: {
+          cost_purpose?: string | null
+          created_at?: string
+          id?: string
+          matched_product?: string | null
+          note?: string | null
+          product_base: string
+          product_variant?: string | null
+          quantity_numeric?: number | null
+          quantity_used: string
+          total_cost?: number | null
+          unit_price?: number | null
+          user_id: string
+        }
+        Update: {
+          cost_purpose?: string | null
+          created_at?: string
+          id?: string
+          matched_product?: string | null
+          note?: string | null
+          product_base?: string
+          product_variant?: string | null
+          quantity_numeric?: number | null
+          quantity_used?: string
+          total_cost?: number | null
+          unit_price?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

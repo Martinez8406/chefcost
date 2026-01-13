@@ -1,4 +1,5 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FileUploadZone } from '@/components/FileUploadZone';
 import { ExtractedDataTable } from '@/components/ExtractedDataTable';
 import { JsonViewer } from '@/components/JsonViewer';
@@ -12,12 +13,40 @@ import { MonthPicker } from '@/components/MonthPicker';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Table, Code, PieChart, FileText, Users } from 'lucide-react';
+import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
+import { useAuth } from '@/hooks/useAuth';
+import { useInvoices } from '@/hooks/useInvoices';
+import { useStaffUsages } from '@/hooks/useStaffUsages';
 
 const Index = () => {
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  
+  // Redirect to auth if not logged in
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/auth');
+    }
+  }, [user, authLoading, navigate]);
+
+  const { 
+    invoices, 
+    loading: invoicesLoading, 
+    addInvoice, 
+    updateInvoiceGross, 
+    deleteInvoice 
+  } = useInvoices(user?.id);
+  
+  const { 
+    staffUsages, 
+    loading: staffLoading, 
+    addStaffUsage, 
+    deleteStaffUsage 
+  } = useStaffUsages(user?.id);
+
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -26,13 +55,8 @@ const Index = () => {
   // Month filter state
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
   
-  // Monthly invoices state
-  const [invoices, setInvoices] = useState<InvoiceEntry[]>([]);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('invoices');
-  
-  // Staff usage state
-  const [staffUsages, setStaffUsages] = useState<StaffUsageEntry[]>([]);
 
   // Filter invoices by selected month
   const filteredInvoices = useMemo(() => {
@@ -56,14 +80,24 @@ const Index = () => {
     });
   }, [staffUsages, selectedMonth]);
 
-  const handleAddStaffUsage = useCallback((usage: StaffUsageEntry) => {
-    setStaffUsages(prev => [...prev, usage]);
-  }, []);
+  const handleAddStaffUsage = useCallback(async (usage: StaffUsageEntry) => {
+    await addStaffUsage({
+      product_base: usage.product_base,
+      product_variant: usage.product_variant,
+      quantity_used: usage.quantity_used,
+      quantity_numeric: usage.quantity_numeric,
+      unit_price: usage.unit_price,
+      total_cost: usage.total_cost,
+      cost_purpose: usage.cost_purpose,
+      note: usage.note,
+      matched_product: usage.matched_product,
+    });
+  }, [addStaffUsage]);
 
-  const handleDeleteStaffUsage = useCallback((id: string) => {
-    setStaffUsages(prev => prev.filter(u => u.id !== id));
-    toast.success('Zużycie usunięte');
-  }, []);
+  const handleDeleteStaffUsage = useCallback(async (id: string) => {
+    await deleteStaffUsage(id);
+  }, [deleteStaffUsage]);
+
   const handleFilesSelect = useCallback((files: File[]) => {
     setSelectedFiles(prev => [...prev, ...files]);
     setCurrentExtractedData(null);
@@ -136,45 +170,51 @@ const Index = () => {
     }
   }, [selectedFiles]);
 
-  const handleAddToMonth = useCallback(() => {
+  const handleAddToMonth = useCallback(async () => {
     if (!currentExtractedData) return;
 
-    const newInvoice: InvoiceEntry = {
-      id: crypto.randomUUID(),
-      data: currentExtractedData,
-      pageCount: currentPageCount,
-      createdAt: new Date(),
-      editedTotalGross: null
-    };
-
-    setInvoices(prev => [...prev, newInvoice]);
-    setSelectedInvoiceId(newInvoice.id);
-    setActiveTab('invoices');
-    handleClear();
-    toast.success('Faktura dodana do listy');
-  }, [currentExtractedData, currentPageCount, handleClear]);
+    const newInvoice = await addInvoice(currentExtractedData, currentPageCount);
+    
+    if (newInvoice) {
+      setSelectedInvoiceId(newInvoice.id);
+      setActiveTab('invoices');
+      handleClear();
+      toast.success('Faktura dodana do listy');
+    }
+  }, [currentExtractedData, currentPageCount, handleClear, addInvoice]);
 
   const handleSelectInvoice = useCallback((invoice: InvoiceEntry) => {
     setSelectedInvoiceId(invoice.id);
   }, []);
 
-  const handleDeleteInvoice = useCallback((id: string) => {
-    setInvoices(prev => prev.filter(inv => inv.id !== id));
+  const handleDeleteInvoice = useCallback(async (id: string) => {
+    await deleteInvoice(id);
     if (selectedInvoiceId === id) {
       setSelectedInvoiceId(null);
     }
-    toast.success('Faktura usunięta');
-  }, [selectedInvoiceId]);
+  }, [selectedInvoiceId, deleteInvoice]);
 
-  const handleUpdateGrossAmount = useCallback((invoiceId: string, newValue: number | null) => {
-    setInvoices(prev => prev.map(inv => 
-      inv.id === invoiceId 
-        ? { ...inv, editedTotalGross: newValue }
-        : inv
-    ));
-  }, []);
+  const handleUpdateGrossAmount = useCallback(async (invoiceId: string, newValue: number | null) => {
+    await updateInvoiceGross(invoiceId, newValue);
+  }, [updateInvoiceGross]);
 
   const selectedInvoice = invoices.find(inv => inv.id === selectedInvoiceId);
+
+  // Show loading while checking auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // Don't render if not authenticated
+  if (!user) {
+    return null;
+  }
+
+  const isDataLoading = invoicesLoading || staffLoading;
 
   return (
     <div className="min-h-screen bg-background gradient-subtle">
@@ -305,56 +345,68 @@ const Index = () => {
             </TabsContent>
 
             <TabsContent value="invoices" className="mt-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <MonthlyInvoiceList
-                  invoices={filteredInvoices}
-                  onSelectInvoice={handleSelectInvoice}
-                  onDeleteInvoice={handleDeleteInvoice}
-                  selectedInvoiceId={selectedInvoiceId}
-                />
-                
-                {selectedInvoice && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-foreground">
-                      Szczegóły faktury
-                    </h3>
-                    
-                    <MultiPageNotice pageCount={selectedInvoice.pageCount} />
-                    
-                    <EditableGrossAmount
-                      originalValue={selectedInvoice.data.total_gross}
-                      editedValue={selectedInvoice.editedTotalGross}
-                      onSave={(value) => handleUpdateGrossAmount(selectedInvoice.id, value)}
-                    />
-                    
-                    <ExtractedDataTable data={{
-                      ...selectedInvoice.data,
-                      total_gross: selectedInvoice.editedTotalGross ?? selectedInvoice.data.total_gross
-                    }} />
-                  </div>
-                )}
-                
-                {!selectedInvoice && filteredInvoices.length > 0 && (
-                  <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
-                    <p className="text-muted-foreground">
-                      Wybierz fakturę z listy, aby zobaczyć szczegóły
-                    </p>
-                  </div>
-                )}
-              </div>
+              {isDataLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <MonthlyInvoiceList
+                    invoices={filteredInvoices}
+                    onSelectInvoice={handleSelectInvoice}
+                    onDeleteInvoice={handleDeleteInvoice}
+                    selectedInvoiceId={selectedInvoiceId}
+                  />
+                  
+                  {selectedInvoice && (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Szczegóły faktury
+                      </h3>
+                      
+                      <MultiPageNotice pageCount={selectedInvoice.pageCount} />
+                      
+                      <EditableGrossAmount
+                        originalValue={selectedInvoice.data.total_gross}
+                        editedValue={selectedInvoice.editedTotalGross}
+                        onSave={(value) => handleUpdateGrossAmount(selectedInvoice.id, value)}
+                      />
+                      
+                      <ExtractedDataTable data={{
+                        ...selectedInvoice.data,
+                        total_gross: selectedInvoice.editedTotalGross ?? selectedInvoice.data.total_gross
+                      }} />
+                    </div>
+                  )}
+                  
+                  {!selectedInvoice && filteredInvoices.length > 0 && (
+                    <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
+                      <p className="text-muted-foreground">
+                        Wybierz fakturę z listy, aby zobaczyć szczegóły
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="staff" className="mt-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <StaffUsageInput 
-                  onAddUsage={handleAddStaffUsage} 
-                  invoiceLineItems={filteredInvoices.flatMap(inv => inv.data.line_items)}
-                />
-                <StaffUsageList 
-                  usages={filteredStaffUsages} 
-                  onDeleteUsage={handleDeleteStaffUsage} 
-                />
-              </div>
+              {isDataLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <StaffUsageInput 
+                    onAddUsage={handleAddStaffUsage} 
+                    invoiceLineItems={filteredInvoices.flatMap(inv => inv.data.line_items)}
+                  />
+                  <StaffUsageList 
+                    usages={filteredStaffUsages} 
+                    onDeleteUsage={handleDeleteStaffUsage} 
+                  />
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="foodcost" className="mt-6">
