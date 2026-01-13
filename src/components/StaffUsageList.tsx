@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Users, Trash2, Package } from 'lucide-react';
+import { Users, Trash2, Package, Receipt } from 'lucide-react';
 import { StaffUsageEntry } from '@/types/invoice';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
@@ -13,6 +13,8 @@ interface StaffUsageListProps {
 }
 
 export const StaffUsageList = ({ usages, onDeleteUsage }: StaffUsageListProps) => {
+  const totalCost = usages.reduce((sum, u) => sum + (u.total_cost || 0), 0);
+
   if (usages.length === 0) {
     return (
       <Card className="shadow-elevated">
@@ -48,8 +50,19 @@ export const StaffUsageList = ({ usages, onDeleteUsage }: StaffUsageListProps) =
           <Badge variant="secondary">{usages.length} pozycji</Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <ScrollArea className="max-h-[400px]">
+      <CardContent className="space-y-4">
+        {/* Total summary */}
+        <div className="bg-primary/10 rounded-lg p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Receipt className="w-5 h-5 text-primary" />
+            <span className="font-medium">Suma kosztów personelu:</span>
+          </div>
+          <span className="text-2xl font-bold text-primary">
+            {totalCost.toFixed(2)} zł
+          </span>
+        </div>
+
+        <ScrollArea className="max-h-[350px]">
           <div className="space-y-3">
             {usages.map((usage) => (
               <div 
@@ -65,23 +78,37 @@ export const StaffUsageList = ({ usages, onDeleteUsage }: StaffUsageListProps) =
                       {usage.product_variant}
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">
+                  <div className="flex items-center gap-3 text-sm">
+                    <span className="text-muted-foreground">
                       {usage.quantity_used}
                     </span>
-                    {usage.unit_cost !== null && (
+                    {usage.unit_price !== null && (
                       <>
-                        <span>•</span>
-                        <span className="font-medium text-primary">
-                          {usage.unit_cost.toFixed(2)} zł
+                        <span className="text-muted-foreground">×</span>
+                        <span className="text-muted-foreground">
+                          {usage.unit_price.toFixed(2)} zł
                         </span>
                       </>
                     )}
-                    <span>•</span>
-                    <Badge variant="secondary" className="text-xs">
-                      {usage.cost_purpose}
-                    </Badge>
+                    {usage.total_cost !== null && (
+                      <>
+                        <span className="text-muted-foreground">=</span>
+                        <span className="font-semibold text-primary">
+                          {usage.total_cost.toFixed(2)} zł
+                        </span>
+                      </>
+                    )}
+                    {usage.total_cost === null && (
+                      <span className="text-muted-foreground italic">
+                        (brak ceny)
+                      </span>
+                    )}
                   </div>
+                  {usage.matched_product && (
+                    <p className="text-xs text-muted-foreground">
+                      z faktury: {usage.matched_product}
+                    </p>
+                  )}
                   {usage.note && (
                     <p className="text-sm italic text-muted-foreground">
                       {usage.note}

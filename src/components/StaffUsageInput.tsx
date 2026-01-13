@@ -3,25 +3,29 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Users, Sparkles, Loader2, Plus, Check } from 'lucide-react';
+import { Users, Sparkles, Loader2, Check, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { StaffUsageEntry } from '@/types/invoice';
+import { StaffUsageEntry, LineItem } from '@/types/invoice';
 
 interface ParsedUsage {
   product_base: string;
   product_variant: string;
   quantity_used: string;
-  unit_cost: number | null;
+  quantity_numeric: number | null;
+  unit_price: number | null;
+  total_cost: number | null;
+  matched_product: string | null;
   cost_purpose: string;
   note: string;
 }
 
 interface StaffUsageInputProps {
   onAddUsage: (usage: StaffUsageEntry) => void;
+  invoiceLineItems: LineItem[];
 }
 
-export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
+export const StaffUsageInput = ({ onAddUsage, invoiceLineItems }: StaffUsageInputProps) => {
   const [userInput, setUserInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [parsedData, setParsedData] = useState<ParsedUsage | null>(null);
@@ -37,7 +41,10 @@ export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
 
     try {
       const { data, error } = await supabase.functions.invoke('parse-staff-usage', {
-        body: { userInput }
+        body: { 
+          userInput,
+          invoiceLineItems 
+        }
       });
 
       if (error) {
@@ -72,7 +79,10 @@ export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
       product_base: parsedData.product_base,
       product_variant: parsedData.product_variant,
       quantity_used: parsedData.quantity_used,
-      unit_cost: parsedData.unit_cost,
+      quantity_numeric: parsedData.quantity_numeric,
+      unit_price: parsedData.unit_price,
+      total_cost: parsedData.total_cost,
+      matched_product: parsedData.matched_product,
       cost_purpose: parsedData.cost_purpose,
       note: parsedData.note,
       createdAt: new Date()
@@ -107,7 +117,8 @@ export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
             disabled={isProcessing}
           />
           <p className="text-xs text-muted-foreground">
-            Wpisz naturalnym językiem co zostało zużyte na posiłki pracownicze
+            Wpisz naturalnym językiem co zostało zużyte na posiłki pracownicze. 
+            Ceny zostaną pobrane automatycznie z faktur.
           </p>
         </div>
 
@@ -152,11 +163,47 @@ export const StaffUsageInput = ({ onAddUsage }: StaffUsageInputProps) => {
                   <p className="font-medium">{parsedData.quantity_used}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Koszt jedn.:</span>
+                  <span className="text-muted-foreground">Cena jedn.:</span>
                   <p className="font-medium">
-                    {parsedData.unit_cost !== null ? `${parsedData.unit_cost.toFixed(2)} zł` : 'nie podano'}
+                    {parsedData.unit_price !== null 
+                      ? `${parsedData.unit_price.toFixed(2)} zł` 
+                      : <span className="text-muted-foreground">brak w fakturach</span>
+                    }
                   </p>
                 </div>
+              </div>
+
+              {/* Matched product info */}
+              {parsedData.matched_product && (
+                <div className="text-sm pt-2 border-t border-border">
+                  <span className="text-muted-foreground">Dopasowany produkt z faktury:</span>
+                  <p className="font-medium text-primary">{parsedData.matched_product}</p>
+                </div>
+              )}
+              
+              {!parsedData.matched_product && invoiceLineItems.length > 0 && (
+                <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400 pt-2 border-t border-border">
+                  <AlertCircle className="w-4 h-4" />
+                  <span>Nie znaleziono pasującego produktu w fakturach</span>
+                </div>
+              )}
+
+              {/* Total cost */}
+              <div className="bg-primary/10 rounded-lg p-3 mt-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">Koszt zużycia:</span>
+                  <span className="text-xl font-bold text-primary">
+                    {parsedData.total_cost !== null 
+                      ? `${parsedData.total_cost.toFixed(2)} zł`
+                      : '—'
+                    }
+                  </span>
+                </div>
+                {parsedData.total_cost !== null && parsedData.quantity_numeric && parsedData.unit_price && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {parsedData.quantity_numeric} × {parsedData.unit_price.toFixed(2)} zł
+                  </p>
+                )}
               </div>
               
               {parsedData.note && (
