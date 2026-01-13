@@ -1,18 +1,21 @@
 import { useCallback, useState } from 'react';
-import { Upload, FileText, X } from 'lucide-react';
+import { Upload, FileText, X, Plus, Images } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 interface FileUploadZoneProps {
-  onFileSelect: (file: File) => void;
-  selectedFile: File | null;
+  onFilesSelect: (files: File[]) => void;
+  selectedFiles: File[];
   onClear: () => void;
+  onRemoveFile: (index: number) => void;
   isProcessing: boolean;
 }
 
 export const FileUploadZone = ({ 
-  onFileSelect, 
-  selectedFile, 
+  onFilesSelect, 
+  selectedFiles, 
   onClear,
+  onRemoveFile,
   isProcessing 
 }: FileUploadZoneProps) => {
   const [isDragging, setIsDragging] = useState(false);
@@ -39,51 +42,105 @@ export const FileUploadZone = ({
     e.stopPropagation();
     setIsDragging(false);
 
-    const files = e.dataTransfer.files;
-    if (files && files.length > 0) {
-      const file = files[0];
-      if (file.type === 'application/pdf' || file.type.startsWith('image/')) {
-        onFileSelect(file);
-      }
+    const files = Array.from(e.dataTransfer.files).filter(
+      file => file.type === 'application/pdf' || file.type.startsWith('image/')
+    );
+    if (files.length > 0) {
+      onFilesSelect(files);
     }
-  }, [onFileSelect]);
+  }, [onFilesSelect]);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      onFileSelect(files[0]);
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      onFilesSelect(files);
     }
-  }, [onFileSelect]);
+    // Reset input value to allow selecting the same files again
+    e.target.value = '';
+  }, [onFilesSelect]);
 
-  if (selectedFile) {
+  const totalSize = selectedFiles.reduce((acc, file) => acc + file.size, 0);
+
+  if (selectedFiles.length > 0) {
     return (
-      <div className="relative bg-card rounded-lg border border-border p-6 shadow-elevated animate-fade-in">
-        <div className="flex items-center gap-4">
-          <div className="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-            <FileText className="w-6 h-6 text-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-medium text-foreground truncate">{selectedFile.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {(selectedFile.size / 1024).toFixed(1)} KB
-            </p>
+      <div className="space-y-4 animate-fade-in">
+        {/* Header with total info */}
+        <div className="flex items-center justify-between bg-card rounded-lg border border-border p-4 shadow-elevated">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Images className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <p className="font-medium text-foreground">
+                {selectedFiles.length} {selectedFiles.length === 1 ? 'plik' : selectedFiles.length < 5 ? 'pliki' : 'plików'}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Łącznie: {(totalSize / 1024).toFixed(1)} KB
+              </p>
+            </div>
           </div>
           {!isProcessing && (
-            <button
-              onClick={onClear}
-              className="flex-shrink-0 p-2 hover:bg-secondary rounded-lg transition-colors"
-              aria-label="Remove file"
-            >
-              <X className="w-5 h-5 text-muted-foreground" />
-            </button>
+            <div className="flex items-center gap-2">
+              <label className="cursor-pointer">
+                <input
+                  type="file"
+                  accept=".pdf,image/*"
+                  multiple
+                  onChange={handleFileInput}
+                  className="hidden"
+                />
+                <Button variant="outline" size="sm" asChild>
+                  <span className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    Dodaj strony
+                  </span>
+                </Button>
+              </label>
+              <Button variant="ghost" size="sm" onClick={onClear}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
           )}
         </div>
+
+        {/* File list */}
+        <div className="grid gap-2">
+          {selectedFiles.map((file, index) => (
+            <div 
+              key={`${file.name}-${index}`}
+              className="flex items-center gap-3 bg-card/50 rounded-lg border border-border/50 p-3"
+            >
+              <div className="w-8 h-8 bg-secondary rounded flex items-center justify-center text-xs font-medium text-muted-foreground">
+                {index + 1}
+              </div>
+              <div className="flex-shrink-0 w-8 h-8 bg-primary/10 rounded flex items-center justify-center">
+                <FileText className="w-4 h-4 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {(file.size / 1024).toFixed(1)} KB
+                </p>
+              </div>
+              {!isProcessing && (
+                <button
+                  onClick={() => onRemoveFile(index)}
+                  className="flex-shrink-0 p-1.5 hover:bg-secondary rounded transition-colors"
+                  aria-label="Usuń plik"
+                >
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
         {isProcessing && (
-          <div className="mt-4">
+          <div className="bg-card rounded-lg border border-border p-4">
             <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full gradient-primary rounded-full animate-pulse-soft" style={{ width: '60%' }} />
             </div>
-            <p className="text-sm text-muted-foreground mt-2">Przetwarzanie faktury...</p>
+            <p className="text-sm text-muted-foreground mt-2">Przetwarzanie dokumentu...</p>
           </div>
         )}
       </div>
@@ -106,6 +163,7 @@ export const FileUploadZone = ({
       <input
         type="file"
         accept=".pdf,image/*"
+        multiple
         onChange={handleFileInput}
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
       />
@@ -121,10 +179,13 @@ export const FileUploadZone = ({
         </div>
         <div>
           <p className="font-medium text-foreground">
-            Upuść fakturę tutaj
+            Upuść fakturę lub paragon tutaj
           </p>
           <p className="text-sm text-muted-foreground mt-1">
             lub kliknij, aby przeglądać • PDF, PNG, JPG
+          </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Możesz dodać wiele stron jednego dokumentu
           </p>
         </div>
       </div>

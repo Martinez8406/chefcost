@@ -23,17 +23,21 @@ interface ExtractedInvoiceData {
 }
 
 const Index = () => {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [extractedData, setExtractedData] = useState<ExtractedInvoiceData | null>(null);
 
-  const handleFileSelect = useCallback((file: File) => {
-    setSelectedFile(file);
+  const handleFilesSelect = useCallback((files: File[]) => {
+    setSelectedFiles(prev => [...prev, ...files]);
     setExtractedData(null);
   }, []);
 
+  const handleRemoveFile = useCallback((index: number) => {
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+  }, []);
+
   const handleClear = useCallback(() => {
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setExtractedData(null);
     setIsProcessing(false);
   }, []);
@@ -53,23 +57,27 @@ const Index = () => {
   };
 
   const handleExtract = useCallback(async () => {
-    if (!selectedFile) return;
+    if (selectedFiles.length === 0) return;
 
     setIsProcessing(true);
     
     try {
-      // Convert file to base64
-      const imageBase64 = await fileToBase64(selectedFile);
-      const mimeType = selectedFile.type || 'image/jpeg';
+      // Convert all files to base64
+      const images = await Promise.all(
+        selectedFiles.map(async (file) => ({
+          base64: await fileToBase64(file),
+          mimeType: file.type || 'image/jpeg'
+        }))
+      );
 
-      // Call the edge function
+      // Call the edge function with all images
       const { data, error } = await supabase.functions.invoke('extract-invoice', {
-        body: { imageBase64, mimeType }
+        body: { images }
       });
 
       if (error) {
         console.error('Edge function error:', error);
-        toast.error('Błąd podczas przetwarzania faktury');
+        toast.error('Błąd podczas przetwarzania dokumentu');
         return;
       }
 
@@ -89,7 +97,7 @@ const Index = () => {
     } finally {
       setIsProcessing(false);
     }
-  }, [selectedFile]);
+  }, [selectedFiles]);
 
   return (
     <div className="min-h-screen bg-background gradient-subtle">
@@ -104,20 +112,21 @@ const Index = () => {
             </h2>
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
-              Obsługuje błędy OCR, mieszane języki i nieczytelne formatowanie.
+              Obsługuje wielostronicowe dokumenty, błędy OCR i mieszane języki.
             </p>
           </div>
 
           {/* Upload Section */}
           <div className="space-y-4">
             <FileUploadZone
-              onFileSelect={handleFileSelect}
-              selectedFile={selectedFile}
+              onFilesSelect={handleFilesSelect}
+              selectedFiles={selectedFiles}
               onClear={handleClear}
+              onRemoveFile={handleRemoveFile}
               isProcessing={isProcessing}
             />
 
-            {selectedFile && !extractedData && !isProcessing && (
+            {selectedFiles.length > 0 && !extractedData && !isProcessing && (
               <div className="flex justify-center animate-fade-in">
                 <Button 
                   size="lg" 
@@ -167,9 +176,9 @@ const Index = () => {
           {!extractedData && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
               {[
-                { title: "Gotowe na OCR", desc: "Obsługuje zeskanowane dokumenty i zdjęcia" },
+                { title: "Wielostronicowe", desc: "Dodaj wiele zdjęć jednego dokumentu" },
                 { title: "Wielojęzyczne", desc: "Obsługuje faktury polskie i angielskie" },
-                { title: "Inteligentne parsowanie", desc: "Normalizuje chaotyczne nazwy produktów" },
+                { title: "Inteligentne parsowanie", desc: "Wyciąga końcową kwotę brutto" },
               ].map((feature, i) => (
                 <div 
                   key={i}

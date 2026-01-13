@@ -10,29 +10,37 @@ const corsHeaders = {
 
 const systemPrompt = `Jesteś asystentem analityki biznesowej w branży gastronomicznej.
 Wyodrębniasz ustrukturyzowane dane z dokumentów zakupowych restauracji.
-Dokument może być FAKTURĄ lub PARAGONEM.
+Dokument może być FAKTURĄ lub PARAGONEM i może składać się z WIELU STRON (zdjęć).
 Dane wejściowe mogą zawierać błędy OCR, brakujące formatowanie lub mieszane języki (polski/angielski).
 
 Twoim zadaniem jest zidentyfikowanie i wyodrębnienie TYLKO następujących informacji:
 
 - supplier_name: Nazwa dostawcy/sprzedawcy (lub nazwa sklepu z paragonu). Jeśli brak - zwróć null.
-- invoice_date: Data w formacie YYYY-MM-DD
-- total_gross: Całkowita kwota brutto dokumentu jako liczba (bez waluty) - TO POLE JEST WYMAGANE
-- line_items: Tablica pozycji zawierająca:
+- invoice_date: Data w formacie YYYY-MM-DD. Jeśli nieczytelna - zwróć null.
+- total_gross: JEDYNA końcowa kwota brutto całego dokumentu jako liczba (bez waluty) - TO POLE JEST KLUCZOWE
+- line_items: Tablica pozycji (jeśli czytelne), każda zawiera:
   - product_name: Nazwa produktu (znormalizowana, bez zbędnych symboli)
   - quantity: Ilość jako tekst (np. "10 kg", "5 szt")
   - unit_price: Cena jednostkowa jako liczba bez waluty
   - line_total: Wartość brutto pozycji jako liczba
 
-WAŻNE ZASADY:
+KRYTYCZNE ZASADY DLA total_gross:
+- Wyciągnij TYLKO JEDNĄ końcową kwotę brutto dla CAŁEGO dokumentu
+- Preferuj kwoty oznaczone jako: "RAZEM BRUTTO", "SUMA BRUTTO", "DO ZAPŁATY", "KWOTA DO ZAPŁATY", "RAZEM", "SUMA", "TOTAL"
+- NIE sumuj kwot z poszczególnych stron - szukaj końcowej sumy
+- Jeśli znajdziesz kilka możliwych kwot końcowych - wybierz NAJWYŻSZĄ
+- Ignoruj: VAT, NIP, numer dokumentu, rabaty przy wyborze kwoty końcowej
+
+POZOSTAŁE ZASADY:
 - Używaj TYLKO kwot brutto z dokumentów
 - NIE obliczaj podatku VAT oddzielnie - używaj kwot brutto
 - NIE szacuj ani nie zgaduj brakujących wartości
-- Jeśli wartość jest niejasna lub brakuje jej, zwróć null
+- Jeśli wartość jest niejasna lub nieczytelna, zwróć null
 - Normalizuj nazwy produktów (usuń zbędne symbole)
 - Jeśli pozycje są niekompletne lub nieczytelne, zwróć PUSTĄ TABLICĘ line_items: []
 - ZAWSZE wyodrębnij total_gross i invoice_date, nawet jeśli pozycje są niedostępne
-- Wygeneruj TYLKO prawidłowy JSON, bez wyjaśnień, bez markdown
+
+Wygeneruj WYŁĄCZNIE prawidłowy JSON. Bez komentarzy, bez opisu, bez markdown.
 
 Przykładowe dane wyjściowe dla kompletnego dokumentu:
 {
@@ -59,11 +67,22 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64, mimeType } = await req.json();
+    const body = await req.json();
     
-    if (!imageBase64) {
+    // Support both single image (legacy) and multiple images
+    let images: Array<{ base64: string; mimeType: string }> = [];
+    
+    if (body.images && Array.isArray(body.images)) {
+      // New format: array of images
+      images = body.images;
+    } else if (body.imageBase64) {
+      // Legacy format: single image
+      images = [{ base64: body.imageBase64, mimeType: body.mimeType || 'image/jpeg' }];
+    }
+    
+    if (images.length === 0) {
       return new Response(
-        JSON.stringify({ error: 'Brak obrazu do przetworzenia' }),
+        JSON.stringify({ error: 'Brak obrazów do przetworzenia' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -76,7 +95,28 @@ serve(async (req) => {
       );
     }
 
-    console.log('Processing invoice image with Lovable AI (Gemini)...');
+    console.log(`Processing ${images.length} page(s) of document with Lovable AI (Gemini)...`);
+
+    // Build content array with all images
+    const contentParts: Array<{ type: string; image_url?: { url: string }; text?: string }> = [];
+    
+    // Add all images first
+    images.forEach((img, index) => {
+      contentParts.push({
+        type: 'image_url',
+        image_url: {
+          url: `data:${img.mimeType};base64,${img.base64}`
+        }
+      });
+    });
+    
+    // Add instruction text
+    contentParts.push({
+      type: 'text',
+      text: images.length > 1 
+        ? `Ten dokument składa się z ${images.length} stron. Przeanalizuj WSZYSTKIE strony jako jeden dokument i wyodrębnij dane. Znajdź JEDNĄ końcową kwotę brutto dla całego dokumentu. Zwróć jako JSON.`
+        : 'Wyodrębnij dane z tej faktury i zwróć jako JSON.'
+    });
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -90,18 +130,7 @@ serve(async (req) => {
           { role: 'system', content: systemPrompt },
           { 
             role: 'user', 
-            content: [
-              {
-                type: 'image_url',
-                image_url: {
-                  url: `data:${mimeType};base64,${imageBase64}`
-                }
-              },
-              {
-                type: 'text',
-                text: 'Wyodrębnij dane z tej faktury i zwróć jako JSON.'
-              }
-            ]
+            content: contentParts
           }
         ],
         max_tokens: 8000,
