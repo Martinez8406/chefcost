@@ -23,7 +23,7 @@ import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/inv
 import { useAuth } from '@/hooks/useAuth';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
-import { useBaseProducts } from '@/hooks/useBaseProducts';
+import { useInventoryProducts } from '@/hooks/useInventoryProducts';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
 const Index = () => {
   const navigate = useNavigate();
@@ -53,20 +53,14 @@ const Index = () => {
   } = useStaffUsages(user?.id);
   const {
     products: inventoryProducts,
-    aliases: inventoryAliases,
     alertProducts: inventoryAlertProducts,
     loading: inventoryLoading,
-    addBaseProduct: addInventoryProduct,
-    updateBaseProduct: updateInventoryProduct,
-    deleteBaseProduct: deleteInventoryProduct,
-    addAlias,
-    deleteAlias,
-    updateAlias,
-    isInvoiceNameMapped,
-    findBaseProductByInvoiceName,
+    addProduct: addInventoryProduct,
+    updateProduct: updateInventoryProduct,
+    deleteProduct: deleteInventoryProduct,
     hasRedAlert: hasInventoryRedAlert,
     hasYellowAlert: hasInventoryYellowAlert
-  } = useBaseProducts(user?.id);
+  } = useInventoryProducts(user?.id);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -403,20 +397,7 @@ const Index = () => {
 
             <TabsContent value="inventory" className="mt-6">
               <div className="max-w-3xl mx-auto">
-                <InventoryProductManager 
-                  products={inventoryProducts} 
-                  aliases={inventoryAliases}
-                  loading={inventoryLoading} 
-                  invoices={invoices} 
-                  onAdd={addInventoryProduct} 
-                  onUpdate={updateInventoryProduct} 
-                  onDelete={deleteInventoryProduct}
-                  onAddAlias={addAlias}
-                  onDeleteAlias={deleteAlias}
-                  onUpdateAlias={updateAlias}
-                  isInvoiceNameMapped={isInvoiceNameMapped}
-                  findBaseProductByInvoiceName={findBaseProductByInvoiceName}
-                />
+                <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} />
               </div>
             </TabsContent>
           </Tabs>
