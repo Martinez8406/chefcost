@@ -571,7 +571,7 @@ export function InventoryProductManager({
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Dodaj nowy produkt</DialogTitle>
+                    <DialogTitle>Edytuj produkt</DialogTitle>
                   </DialogHeader>
                   <ProductForm formData={formData} setFormData={setFormData} />
                   <DialogFooter>
