@@ -764,7 +764,7 @@ export function InventoryProductManager({
                                 onClick={() => handleAddFromCombined(product)}
                               >
                                 <ArrowRight className="w-3 h-3" />
-                                Dodaj
+                                Edytuj
                               </Button>
                             </>
                           )}
