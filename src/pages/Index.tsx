@@ -25,7 +25,6 @@ import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
 import { useInventoryProducts } from '@/hooks/useInventoryProducts';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
-
 const Index = () => {
   const navigate = useNavigate();
   const {
@@ -52,7 +51,6 @@ const Index = () => {
     addStaffUsage,
     deleteStaffUsage
   } = useStaffUsages(user?.id);
-  
   const {
     products: inventoryProducts,
     alertProducts: inventoryAlertProducts,
@@ -61,9 +59,8 @@ const Index = () => {
     updateProduct: updateInventoryProduct,
     deleteProduct: deleteInventoryProduct,
     hasRedAlert: hasInventoryRedAlert,
-    hasYellowAlert: hasInventoryYellowAlert,
+    hasYellowAlert: hasInventoryYellowAlert
   } = useInventoryProducts(user?.id);
-
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -220,7 +217,7 @@ const Index = () => {
     return null;
   }
   const isDataLoading = invoicesLoading || staffLoading || inventoryLoading;
-  
+
   // Alert tab styling based on priority
   const getAlertTabClassName = () => {
     const baseClass = "gap-2";
@@ -239,7 +236,7 @@ const Index = () => {
         <div className="space-y-8">
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold text-foreground mb-3">Kuchenny Ogar </h2>
+            <h2 className="text-3xl font-bold text-foreground mb-3">ChefCost </h2>
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
               Oblicz Food Cost za dany miesiąc.
@@ -273,9 +270,7 @@ const Index = () => {
               <TabsTrigger value="alerts" className={getAlertTabClassName()}>
                 <AlertTriangle className={`w-4 h-4 ${alertTabStatus === 'red' ? 'text-red-600' : alertTabStatus === 'yellow' ? 'text-amber-500' : ''}`} />
                 Alerty
-                {alertTabStatus !== 'none' && (
-                  <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />
-                )}
+                {alertTabStatus !== 'none' && <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />}
               </TabsTrigger>
               <TabsTrigger value="inventory" className="gap-2">
                 <Package className="w-4 h-4" />
@@ -402,14 +397,7 @@ const Index = () => {
 
             <TabsContent value="inventory" className="mt-6">
               <div className="max-w-3xl mx-auto">
-                <InventoryProductManager
-                  products={inventoryProducts}
-                  loading={inventoryLoading}
-                  invoices={invoices}
-                  onAdd={addInventoryProduct}
-                  onUpdate={updateInventoryProduct}
-                  onDelete={deleteInventoryProduct}
-                />
+                <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} />
               </div>
             </TabsContent>
           </Tabs>
