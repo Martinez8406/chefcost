@@ -32,6 +32,11 @@ export function getInventoryStatus(
   return 'ok';
 }
 
+// Helper to normalize name for comparison
+function normalizeProductName(name: string): string {
+  return name.toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
 // Helper to calculate stock from invoices for a product and its aliases
 function calculateStockFromInvoices(
   productId: string,
@@ -39,11 +44,12 @@ function calculateStockFromInvoices(
   invoices: InvoiceEntry[],
   aliases: ProductAlias[]
 ): number {
-  // Get all names that map to this product (product name + all aliases)
+  // Get all names that map to this product (product name + all alias invoice_names)
   const productAliases = aliases.filter(a => a.base_product_id === productId);
   const allNames = new Set<string>([
-    productName.toLowerCase().trim(),
-    ...productAliases.map(a => a.normalized_name)
+    normalizeProductName(productName),
+    ...productAliases.map(a => normalizeProductName(a.invoice_name)),
+    ...productAliases.map(a => a.normalized_name) // Also include normalized names
   ]);
 
   let totalWeight = 0;
@@ -51,8 +57,8 @@ function calculateStockFromInvoices(
 
   invoices.forEach(invoice => {
     invoice.data.line_items.forEach((item: LineItem) => {
-      const itemName = (item.product_name || '').toLowerCase().trim();
-      const baseName = (item.base_product || '').toLowerCase().trim();
+      const itemName = normalizeProductName(item.product_name || '');
+      const baseName = normalizeProductName(item.base_product || '');
       
       // Check if this item matches any of the product names or aliases
       if (allNames.has(itemName) || allNames.has(baseName)) {
