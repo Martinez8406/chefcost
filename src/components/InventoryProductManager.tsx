@@ -65,7 +65,6 @@ export function InventoryProductManager({
 }: InventoryProductManagerProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
 
   // Form state
@@ -123,14 +122,6 @@ export function InventoryProductManager({
     );
   }, [aggregatedInvoiceProducts, invoiceSearchQuery]);
 
-  // Filter inventory products by search
-  const filteredProducts = useMemo(() => {
-    if (!searchQuery.trim()) return products;
-    const query = searchQuery.toLowerCase();
-    return products.filter(p => 
-      p.product_name.toLowerCase().includes(query)
-    );
-  }, [products, searchQuery]);
 
   const resetForm = () => {
     setFormData({
@@ -375,16 +366,6 @@ export function InventoryProductManager({
           </div>
         </CardHeader>
         <CardContent>
-          {/* Search for inventory products */}
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Szukaj w magazynie..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
 
           {loading ? (
             <div className="text-muted-foreground text-sm">Ładowanie...</div>
@@ -393,11 +374,6 @@ export function InventoryProductManager({
               <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
               <p>Brak produktów magazynowych</p>
               <p className="text-sm">Dodaj produkt ręcznie lub wybierz z listy faktur powyżej</p>
-            </div>
-          ) : filteredProducts.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Search className="w-12 h-12 mx-auto mb-2 opacity-50" />
-              <p>Nie znaleziono produktów</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -413,7 +389,7 @@ export function InventoryProductManager({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredProducts.map((product) => (
+                  {products.map((product) => (
                     <TableRow key={product.id}>
                       <TableCell className="font-medium">{product.product_name}</TableCell>
                       <TableCell className="text-right">
