@@ -37,6 +37,38 @@ function normalizeProductName(name: string): string {
   return name.toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
+// Helper to parse quantity that might be in Polish format (comma as decimal separator)
+function parseQuantity(quantity: string | number): number {
+  if (typeof quantity === 'number') return quantity;
+  if (!quantity) return 0;
+  
+  // Remove units like "kg", "szt", "x" from the string
+  let cleaned = String(quantity).replace(/[a-zA-Z\s]/g, '').trim();
+  // Replace comma with dot for decimal
+  cleaned = cleaned.replace(',', '.');
+  return parseFloat(cleaned) || 0;
+}
+
+// Check if a name contains any of the search terms
+function nameContainsProduct(itemName: string, productName: string): boolean {
+  const normalizedItem = normalizeProductName(itemName);
+  const normalizedProduct = normalizeProductName(productName);
+  
+  // Direct match
+  if (normalizedItem === normalizedProduct) return true;
+  
+  // Item contains product name
+  if (normalizedItem.includes(normalizedProduct)) return true;
+  
+  // Product words all appear in item (e.g., "jabłko czerwone" matches "jabłko pol czerwone")
+  const productWords = normalizedProduct.split(' ').filter(w => w.length > 2);
+  if (productWords.length > 0 && productWords.every(word => normalizedItem.includes(word))) {
+    return true;
+  }
+  
+  return false;
+}
+
 // Helper to calculate stock from invoices for a product and its aliases
 function calculateStockFromInvoices(
   productId: string,
@@ -47,13 +79,12 @@ function calculateStockFromInvoices(
   // Get all names that map to this product (product name + all alias invoice_names)
   const productAliases = aliases.filter(a => a.base_product_id === productId);
   
-  // Build a set of all normalized names that should match this product
-  const allNames = new Set<string>();
-  allNames.add(normalizeProductName(productName));
+  // Build a list of all names that should match this product
+  const allNames: string[] = [productName];
   
   productAliases.forEach(alias => {
-    allNames.add(normalizeProductName(alias.invoice_name));
-    allNames.add(alias.normalized_name); // Already normalized in DB
+    allNames.push(alias.invoice_name);
+    allNames.push(alias.normalized_name);
   });
 
   let totalWeight = 0;
@@ -61,17 +92,20 @@ function calculateStockFromInvoices(
 
   invoices.forEach(invoice => {
     invoice.data.line_items.forEach((item: LineItem) => {
-      const itemName = normalizeProductName(item.product_name || '');
-      const baseName = normalizeProductName(item.base_product || '');
+      const itemProductName = item.product_name || '';
+      const itemBaseName = item.base_product || '';
       
       // Check if this item matches any of the product names or aliases
-      const matches = allNames.has(itemName) || allNames.has(baseName);
+      const matches = allNames.some(name => 
+        nameContainsProduct(itemProductName, name) || 
+        nameContainsProduct(itemBaseName, name)
+      );
       
       if (matches) {
-        const quantity = Number(item.quantity) || 0;
+        const quantity = parseQuantity(item.quantity);
         const packageWeight = item.package_weight ? Number(item.package_weight) : null;
         
-        // Determine if it's weight or pieces
+        // Determine if it's weight or pieces based on decimals or package_weight
         const hasDecimals = quantity !== Math.floor(quantity);
         if (hasDecimals || packageWeight) {
           // It's weight
