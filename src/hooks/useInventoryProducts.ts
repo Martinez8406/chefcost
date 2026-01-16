@@ -42,7 +42,7 @@ export function useInventoryProducts(userId: string | undefined) {
 
     try {
       const { data, error } = await supabase
-        .from('inventory_products')
+        .from('base_products')
         .select('*')
         .eq('user_id', userId)
         .order('product_name', { ascending: true });
@@ -84,7 +84,7 @@ export function useInventoryProducts(userId: string | undefined) {
 
       try {
         const { data, error } = await supabase
-          .from('inventory_products')
+          .from('base_products')
           .insert({
             user_id: userId,
             product_name: product.product_name,
@@ -136,7 +136,7 @@ export function useInventoryProducts(userId: string | undefined) {
     ) => {
       try {
         const { data, error } = await supabase
-          .from('inventory_products')
+          .from('base_products')
           .update(updates)
           .eq('id', id)
           .select()
@@ -178,7 +178,7 @@ export function useInventoryProducts(userId: string | undefined) {
   const deleteProduct = useCallback(async (id: string) => {
     try {
       const { error } = await supabase
-        .from('inventory_products')
+        .from('base_products')
         .delete()
         .eq('id', id);
 
