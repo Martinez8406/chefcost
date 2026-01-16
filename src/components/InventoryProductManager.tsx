@@ -533,7 +533,7 @@ export function InventoryProductManager({
       case 'ok':
         return <Badge variant="secondary" className="bg-green-100 text-green-800">OK</Badge>;
       case 'none':
-        return <Badge variant="outline" className="text-muted-foreground">Nie w magazynie</Badge>;
+        return <Badge variant="outline" className="text-muted-foreground">Nieznany</Badge>;
       default:
         return <Badge variant="outline" className="text-muted-foreground">Nieznany</Badge>;
     }
