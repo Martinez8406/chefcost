@@ -288,14 +288,36 @@ export function InventoryProductManager({
         const productAliases = aliases.filter(a => a.base_product_id === invProduct.id);
         const mergedNames = productAliases.map(a => a.invoice_name);
 
+        // Calculate merged quantities from aliases (for inventory-only products)
+        let mergedWeightKg: number | null = null;
+        let mergedPieces: number | null = null;
+        let mergedQuantity = 0;
+        let mergedInvoiceCount = 0;
+
+        productAliases.forEach(alias => {
+          const aliasInvoiceProduct = aggregatedInvoiceProducts.find(
+            p => p.base_product.toLowerCase().trim() === alias.normalized_name
+          );
+          if (aliasInvoiceProduct) {
+            if (aliasInvoiceProduct.total_weight_kg !== null) {
+              mergedWeightKg = (mergedWeightKg || 0) + aliasInvoiceProduct.total_weight_kg;
+            }
+            if (aliasInvoiceProduct.total_pieces !== null) {
+              mergedPieces = (mergedPieces || 0) + aliasInvoiceProduct.total_pieces;
+            }
+            mergedQuantity += aliasInvoiceProduct.total_quantity;
+            mergedInvoiceCount += aliasInvoiceProduct.invoice_count;
+          }
+        });
+
         combined.push({
           key: invProduct.id,
           product_name: invProduct.product_name,
-          total_weight_kg: null,
-          total_pieces: null,
-          total_quantity: 0,
+          total_weight_kg: mergedWeightKg,
+          total_pieces: mergedPieces,
+          total_quantity: mergedQuantity,
           unit: invProduct.unit,
-          invoice_count: 0,
+          invoice_count: mergedInvoiceCount,
           inventory_id: invProduct.id,
           status: invProduct.status,
           current_stock: invProduct.current_stock,
