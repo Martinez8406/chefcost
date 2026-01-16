@@ -11,6 +11,7 @@ export interface InventoryProduct {
   current_stock: number;
   yellow_threshold: number;
   red_threshold: number;
+  price_per_unit: number | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -154,6 +155,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
         current_stock: Number(item.current_stock),
         yellow_threshold: Number(item.yellow_threshold),
         red_threshold: Number(item.red_threshold),
+        price_per_unit: item.price_per_unit ? Number(item.price_per_unit) : null,
         created_at: new Date(item.created_at),
         updated_at: new Date(item.updated_at),
       }));
@@ -214,6 +216,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
             current_stock: product.current_stock,
             yellow_threshold: product.yellow_threshold,
             red_threshold: product.red_threshold,
+            price_per_unit: product.price_per_unit,
           })
           .select()
           .single();
@@ -227,6 +230,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
           current_stock: Number(data.current_stock),
           yellow_threshold: Number(data.yellow_threshold),
           red_threshold: Number(data.red_threshold),
+          price_per_unit: data.price_per_unit ? Number(data.price_per_unit) : null,
           created_at: new Date(data.created_at),
           updated_at: new Date(data.updated_at),
         };
@@ -268,6 +272,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
           current_stock: Number(data.current_stock),
           yellow_threshold: Number(data.yellow_threshold),
           red_threshold: Number(data.red_threshold),
+          price_per_unit: data.price_per_unit ? Number(data.price_per_unit) : null,
           created_at: new Date(data.created_at),
           updated_at: new Date(data.updated_at),
         };

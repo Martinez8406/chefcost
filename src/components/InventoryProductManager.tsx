@@ -114,6 +114,7 @@ export function InventoryProductManager({
     current_stock: '',
     yellow_threshold: '',
     red_threshold: '',
+    price_per_unit: '',
   });
 
   // Aggregate products from all invoices
@@ -355,6 +356,7 @@ export function InventoryProductManager({
         current_stock: 0,
         yellow_threshold: 10,
         red_threshold: 5,
+        price_per_unit: null,
       });
       if (result) {
         baseProductId = result.id;
@@ -419,6 +421,7 @@ export function InventoryProductManager({
       current_stock: '',
       yellow_threshold: '',
       red_threshold: '',
+      price_per_unit: '',
     });
   };
 
@@ -458,12 +461,15 @@ export function InventoryProductManager({
   const handleAdd = async () => {
     if (!validateForm()) return;
 
+    const priceValue = formData.price_per_unit ? parseFloat(formData.price_per_unit) : null;
+    
     await onAdd({
       product_name: formData.product_name.trim(),
       unit: formData.unit,
       current_stock: parseFloat(formData.current_stock),
       yellow_threshold: parseFloat(formData.yellow_threshold),
       red_threshold: parseFloat(formData.red_threshold),
+      price_per_unit: priceValue && !isNaN(priceValue) ? priceValue : null,
     });
 
     resetForm();
@@ -485,6 +491,7 @@ export function InventoryProductManager({
       current_stock: String(product.total_quantity.toFixed(2)),
       yellow_threshold: '',
       red_threshold: '',
+      price_per_unit: '',
     });
     setIsAddDialogOpen(true);
   };
@@ -506,18 +513,22 @@ export function InventoryProductManager({
       current_stock: String(product.current_stock),
       yellow_threshold: String(product.yellow_threshold),
       red_threshold: String(product.red_threshold),
+      price_per_unit: product.price_per_unit ? String(product.price_per_unit) : '',
     });
   };
 
   const handleUpdate = async () => {
     if (!editingProduct || !validateForm()) return;
 
+    const priceValue = formData.price_per_unit ? parseFloat(formData.price_per_unit) : null;
+    
     await onUpdate(editingProduct.id, {
       product_name: formData.product_name.trim(),
       unit: formData.unit,
       current_stock: parseFloat(formData.current_stock),
       yellow_threshold: parseFloat(formData.yellow_threshold),
       red_threshold: parseFloat(formData.red_threshold),
+      price_per_unit: priceValue && !isNaN(priceValue) ? priceValue : null,
     });
 
     resetForm();
@@ -864,6 +875,7 @@ interface ProductFormProps {
     current_stock: string;
     yellow_threshold: string;
     red_threshold: string;
+    price_per_unit: string;
   };
   setFormData: React.Dispatch<React.SetStateAction<{
     product_name: string;
@@ -871,6 +883,7 @@ interface ProductFormProps {
     current_stock: string;
     yellow_threshold: string;
     red_threshold: string;
+    price_per_unit: string;
   }>>;
 }
 
@@ -921,6 +934,19 @@ function ProductForm({ formData, setFormData }: ProductFormProps) {
         </div>
       </div>
 
+      <div className="space-y-2">
+        <Label htmlFor="price_per_unit">Cena za {formData.unit}</Label>
+        <Input
+          id="price_per_unit"
+          type="number"
+          step="0.01"
+          min="0"
+          value={formData.price_per_unit}
+          onChange={(e) => setFormData((prev) => ({ ...prev, price_per_unit: e.target.value }))}
+          placeholder="np. 12.50"
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="yellow_threshold" className="flex items-center gap-2">
@@ -956,7 +982,7 @@ function ProductForm({ formData, setFormData }: ProductFormProps) {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Próg żółty musi być większy od progu czerwonego
+        Próg żółty musi być większy od progu czerwonego. Cena jest opcjonalna.
       </p>
     </div>
   );
