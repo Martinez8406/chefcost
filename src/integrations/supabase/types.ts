@@ -19,7 +19,6 @@ export type Database = {
           created_at: string
           current_stock: number
           id: string
-          price_per_unit: number | null
           product_name: string
           red_threshold: number
           unit: string
@@ -31,7 +30,6 @@ export type Database = {
           created_at?: string
           current_stock?: number
           id?: string
-          price_per_unit?: number | null
           product_name: string
           red_threshold: number
           unit: string
@@ -43,7 +41,6 @@ export type Database = {
           created_at?: string
           current_stock?: number
           id?: string
-          price_per_unit?: number | null
           product_name?: string
           red_threshold?: number
           unit?: string
