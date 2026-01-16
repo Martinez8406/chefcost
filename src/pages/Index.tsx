@@ -401,10 +401,11 @@ const Index = () => {
             </TabsContent>
 
             <TabsContent value="inventory" className="mt-6">
-              <div className="max-w-2xl mx-auto">
+              <div className="max-w-3xl mx-auto">
                 <InventoryProductManager
                   products={inventoryProducts}
                   loading={inventoryLoading}
+                  invoices={invoices}
                   onAdd={addInventoryProduct}
                   onUpdate={updateInventoryProduct}
                   onDelete={deleteInventoryProduct}
