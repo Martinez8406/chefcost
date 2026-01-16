@@ -52,6 +52,11 @@ function parseQuantity(quantityStr: string | null): { value: number; unit: strin
   else if (unit.includes('l') || unit.includes('litr')) normalizedUnit = 'l';
   else if (unit.includes('szt') || unit.includes('op') || unit === '' || unit.includes('x')) normalizedUnit = 'szt';
   
+  // If quantity has decimal places (e.g., 0.540, 3.78), it's likely kg not pieces
+  if (normalizedUnit === 'szt' && !Number.isInteger(value)) {
+    normalizedUnit = 'kg';
+  }
+  
   return { value, unit: normalizedUnit };
 }
 
