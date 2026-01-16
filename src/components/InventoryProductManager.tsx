@@ -267,7 +267,8 @@ export function InventoryProductManager({
         total_weight_kg: mergedWeightKg,
         total_pieces: mergedPieces,
         total_quantity: mergedQuantity,
-        unit: invoiceProduct.unit,
+        // Use inventory unit if product is in inventory, otherwise use invoice unit
+        unit: inventoryMatch?.unit || invoiceProduct.unit,
         invoice_count: mergedInvoiceCount,
         inventory_id: inventoryMatch?.id || null,
         status: inventoryMatch?.status || 'none',
