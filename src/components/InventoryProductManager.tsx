@@ -7,9 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Package, Plus, Trash2, Edit2, AlertCircle, Search, FileText, ArrowRight } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, FileText, ArrowRight, Link2 } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
-import { InvoiceEntry, LineItem } from '@/types/invoice';
+import { ProductAlias } from '@/hooks/useProductAliases';
+import { InvoiceEntry } from '@/types/invoice';
+import { MergeProductsDialog } from './MergeProductsDialog';
 import { toast } from 'sonner';
 
 interface AggregatedInvoiceProduct {
@@ -17,7 +20,6 @@ interface AggregatedInvoiceProduct {
   total_quantity: number;
   unit: string;
   invoice_count: number;
-  // Additional info for display: both weight and pieces if available
   total_weight_kg: number | null;
   total_pieces: number | null;
 }
@@ -31,21 +33,27 @@ interface CombinedProduct {
   total_quantity: number;
   unit: string;
   invoice_count: number;
-  // Inventory data (if exists)
   inventory_id: string | null;
   status: 'red' | 'yellow' | 'ok' | 'none';
   current_stock: number | null;
   yellow_threshold: number | null;
   red_threshold: number | null;
+  // Merged product names (aliases)
+  merged_names: string[];
+  is_alias: boolean;
+  alias_of?: string; // Name of the base product this is merged into
 }
 
 interface InventoryProductManagerProps {
   products: InventoryProductWithStatus[];
   loading: boolean;
   invoices: InvoiceEntry[];
+  aliases: ProductAlias[];
   onAdd: (product: Omit<InventoryProduct, 'id' | 'created_at' | 'updated_at'>) => Promise<any>;
   onUpdate: (id: string, updates: Partial<Omit<InventoryProduct, 'id' | 'created_at' | 'updated_at'>>) => Promise<any>;
   onDelete: (id: string) => Promise<void>;
+  onAddAlias: (alias: { base_product_id: string; invoice_name: string }) => Promise<any>;
+  onDeleteAlias: (id: string) => Promise<void>;
 }
 
 const UNITS: Array<{ value: 'kg' | 'szt' | 'l'; label: string }> = [
@@ -84,14 +92,18 @@ export function InventoryProductManager({
   products,
   loading,
   invoices,
+  aliases,
   onAdd,
   onUpdate,
   onDelete,
+  onAddAlias,
+  onDeleteAlias,
 }: InventoryProductManagerProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
-
+  const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+  const [productToMerge, setProductToMerge] = useState<CombinedProduct | null>(null);
   // Form state
   const [formData, setFormData] = useState({
     product_name: '',
@@ -170,31 +182,97 @@ export function InventoryProductManager({
     );
   }, [invoices]);
 
-  // Combine invoice products with inventory data
+  // Build alias lookup: normalized invoice name -> base product id
+  const aliasLookup = useMemo(() => {
+    const lookup = new Map<string, string>();
+    aliases.forEach(alias => {
+      lookup.set(alias.normalized_name, alias.base_product_id);
+    });
+    return lookup;
+  }, [aliases]);
+
+  // Get inventory product name by id
+  const inventoryProductNames = useMemo(() => {
+    const lookup = new Map<string, string>();
+    products.forEach(p => {
+      lookup.set(p.id, p.product_name);
+    });
+    return lookup;
+  }, [products]);
+
+  // Combine invoice products with inventory data, respecting aliases
   const combinedProducts = useMemo(() => {
     const combined: CombinedProduct[] = [];
     const addedNames = new Set<string>();
+    const aliasedProducts = new Set<string>(); // Products that are aliases (merged into another)
 
-    // First, add all products from invoices with inventory match
+    // First pass: identify which products are aliases
     aggregatedInvoiceProducts.forEach(invoiceProduct => {
       const normalizedName = invoiceProduct.base_product.toLowerCase().trim();
+      const baseProductId = aliasLookup.get(normalizedName);
+      if (baseProductId) {
+        aliasedProducts.add(normalizedName);
+      }
+    });
+
+    // Second pass: add all products from invoices with inventory match
+    aggregatedInvoiceProducts.forEach(invoiceProduct => {
+      const normalizedName = invoiceProduct.base_product.toLowerCase().trim();
+      const baseProductId = aliasLookup.get(normalizedName);
+      
+      // Skip if this product is an alias - it will be merged into its base product
+      if (baseProductId) {
+        return;
+      }
+
       const inventoryMatch = products.find(p => 
         p.product_name.toLowerCase().trim() === normalizedName
       );
 
+      // Find aliases for this product (if it's in inventory)
+      const productAliases = inventoryMatch 
+        ? aliases.filter(a => a.base_product_id === inventoryMatch.id)
+        : [];
+      
+      // Calculate merged quantities from aliases
+      let mergedWeightKg = invoiceProduct.total_weight_kg;
+      let mergedPieces = invoiceProduct.total_pieces;
+      let mergedQuantity = invoiceProduct.total_quantity;
+      let mergedInvoiceCount = invoiceProduct.invoice_count;
+      const mergedNames: string[] = [];
+
+      productAliases.forEach(alias => {
+        const aliasInvoiceProduct = aggregatedInvoiceProducts.find(
+          p => p.base_product.toLowerCase().trim() === alias.normalized_name
+        );
+        if (aliasInvoiceProduct) {
+          mergedNames.push(aliasInvoiceProduct.base_product);
+          if (aliasInvoiceProduct.total_weight_kg !== null) {
+            mergedWeightKg = (mergedWeightKg || 0) + aliasInvoiceProduct.total_weight_kg;
+          }
+          if (aliasInvoiceProduct.total_pieces !== null) {
+            mergedPieces = (mergedPieces || 0) + aliasInvoiceProduct.total_pieces;
+          }
+          mergedQuantity += aliasInvoiceProduct.total_quantity;
+          mergedInvoiceCount += aliasInvoiceProduct.invoice_count;
+        }
+      });
+
       combined.push({
         key: normalizedName,
         product_name: invoiceProduct.base_product,
-        total_weight_kg: invoiceProduct.total_weight_kg,
-        total_pieces: invoiceProduct.total_pieces,
-        total_quantity: invoiceProduct.total_quantity,
+        total_weight_kg: mergedWeightKg,
+        total_pieces: mergedPieces,
+        total_quantity: mergedQuantity,
         unit: invoiceProduct.unit,
-        invoice_count: invoiceProduct.invoice_count,
+        invoice_count: mergedInvoiceCount,
         inventory_id: inventoryMatch?.id || null,
         status: inventoryMatch?.status || 'none',
         current_stock: inventoryMatch?.current_stock ?? null,
         yellow_threshold: inventoryMatch?.yellow_threshold ?? null,
         red_threshold: inventoryMatch?.red_threshold ?? null,
+        merged_names: mergedNames,
+        is_alias: false,
       });
       addedNames.add(normalizedName);
     });
@@ -203,6 +281,9 @@ export function InventoryProductManager({
     products.forEach(invProduct => {
       const normalizedName = invProduct.product_name.toLowerCase().trim();
       if (!addedNames.has(normalizedName)) {
+        const productAliases = aliases.filter(a => a.base_product_id === invProduct.id);
+        const mergedNames = productAliases.map(a => a.invoice_name);
+
         combined.push({
           key: invProduct.id,
           product_name: invProduct.product_name,
@@ -216,12 +297,76 @@ export function InventoryProductManager({
           current_stock: invProduct.current_stock,
           yellow_threshold: invProduct.yellow_threshold,
           red_threshold: invProduct.red_threshold,
+          merged_names: mergedNames,
+          is_alias: false,
         });
       }
     });
 
     return combined.sort((a, b) => a.product_name.localeCompare(b.product_name, 'pl'));
-  }, [aggregatedInvoiceProducts, products]);
+  }, [aggregatedInvoiceProducts, products, aliases, aliasLookup]);
+
+  // Find similar products for merging (simple word-based matching)
+  const findSimilarProducts = (product: CombinedProduct): CombinedProduct[] => {
+    const productName = product.product_name.toLowerCase().trim();
+    const productWords = productName.split(/\s+/).filter(w => w.length > 2);
+    
+    return combinedProducts.filter(p => {
+      if (p.key === product.key) return false;
+      if (p.is_alias) return false;
+      
+      const otherName = p.product_name.toLowerCase().trim();
+      const otherWords = otherName.split(/\s+/).filter(w => w.length > 2);
+      
+      // Check if there's significant word overlap
+      const matchingWords = productWords.filter(word => 
+        otherWords.some(otherWord => 
+          otherWord.includes(word) || word.includes(otherWord)
+        )
+      );
+      
+      return matchingWords.length > 0;
+    });
+  };
+
+  const handleOpenMergeDialog = (product: CombinedProduct) => {
+    setProductToMerge(product);
+    setMergeDialogOpen(true);
+  };
+
+  const handleMergeProducts = async (sourceProductName: string, targetProductNames: string[]) => {
+    // Find or create the base product
+    const sourceProduct = combinedProducts.find(p => p.product_name === sourceProductName);
+    if (!sourceProduct) return;
+
+    let baseProductId = sourceProduct.inventory_id;
+    
+    // If source is not in inventory, add it first
+    if (!baseProductId) {
+      const result = await onAdd({
+        product_name: sourceProduct.product_name,
+        unit: (sourceProduct.unit === 'kg' || sourceProduct.unit === 'szt' || sourceProduct.unit === 'l') 
+          ? sourceProduct.unit 
+          : 'kg',
+        current_stock: 0,
+        yellow_threshold: 10,
+        red_threshold: 5,
+      });
+      if (result) {
+        baseProductId = result.id;
+      } else {
+        return;
+      }
+    }
+
+    // Add aliases for each target product
+    for (const targetName of targetProductNames) {
+      await onAddAlias({
+        base_product_id: baseProductId,
+        invoice_name: targetName,
+      });
+    }
+  };
 
   // Filter combined products by search
   const filteredProducts = useMemo(() => {
@@ -449,7 +594,31 @@ export function InventoryProductManager({
                 <TableBody>
                   {filteredProducts.map((product) => (
                     <TableRow key={product.key}>
-                      <TableCell className="font-medium">{product.product_name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          <span>{product.product_name}</span>
+                          {product.merged_names.length > 0 && (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <Badge variant="outline" className="gap-1 text-xs">
+                                    <Link2 className="w-3 h-3" />
+                                    {product.merged_names.length}
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <div className="text-xs">
+                                    <div className="font-medium mb-1">Połączone produkty:</div>
+                                    {product.merged_names.map((name, i) => (
+                                      <div key={i}>• {name}</div>
+                                    ))}
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-right">
                         {/* Show both weight and pieces if available */}
                         {product.total_weight_kg !== null && product.total_pieces !== null ? (
@@ -477,6 +646,20 @@ export function InventoryProductManager({
                         <div className="flex gap-1">
                           {product.inventory_id ? (
                             <>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => handleOpenMergeDialog(product)}
+                                    >
+                                      <Link2 className="w-4 h-4" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Połącz z podobnymi</TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -493,15 +676,33 @@ export function InventoryProductManager({
                               </Button>
                             </>
                           ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="gap-1"
-                              onClick={() => handleAddFromCombined(product)}
-                            >
-                              <ArrowRight className="w-3 h-3" />
-                              Dodaj
-                            </Button>
+                            <>
+                              {findSimilarProducts(product).length > 0 && (
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => handleOpenMergeDialog(product)}
+                                      >
+                                        <Link2 className="w-4 h-4 text-primary" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Połącz z podobnymi ({findSimilarProducts(product).length})</TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="gap-1"
+                                onClick={() => handleAddFromCombined(product)}
+                              >
+                                <ArrowRight className="w-3 h-3" />
+                                Dodaj
+                              </Button>
+                            </>
                           )}
                         </div>
                       </TableCell>
@@ -555,6 +756,28 @@ export function InventoryProductManager({
               </DialogFooter>
             </DialogContent>
           </Dialog>
+
+          {/* Merge Products Dialog */}
+          {productToMerge && (
+            <MergeProductsDialog
+              open={mergeDialogOpen}
+              onOpenChange={setMergeDialogOpen}
+              sourceProduct={{
+                name: productToMerge.product_name,
+                invoice_count: productToMerge.invoice_count,
+                total_weight_kg: productToMerge.total_weight_kg,
+                total_pieces: productToMerge.total_pieces,
+              }}
+              similarProducts={findSimilarProducts(productToMerge).map(p => ({
+                name: p.product_name,
+                invoice_count: p.invoice_count,
+                total_weight_kg: p.total_weight_kg,
+                total_pieces: p.total_pieces,
+              }))}
+              baseProductId={productToMerge.inventory_id}
+              onMerge={handleMergeProducts}
+            />
+          )}
         </CardContent>
       </Card>
     </div>
