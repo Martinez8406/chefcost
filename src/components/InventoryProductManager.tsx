@@ -89,18 +89,28 @@ export function InventoryProductManager({
         const parsed = parseQuantity(item.quantity);
         
         if (parsed) {
+          // If package_weight exists, product is sold by weight (kg)
+          // Override unit to 'kg' and use package_weight * quantity for total
+          let finalUnit = parsed.unit;
+          let finalValue = parsed.value;
+          
+          if (item.package_weight && item.package_weight > 0) {
+            finalUnit = 'kg';
+            finalValue = parsed.value * item.package_weight;
+          }
+          
           const existing = productMap.get(normalizedName);
           if (existing) {
             // Only aggregate if same unit
-            if (existing.unit === parsed.unit) {
-              existing.total_quantity += parsed.value;
+            if (existing.unit === finalUnit) {
+              existing.total_quantity += finalValue;
               existing.invoice_count += 1;
             }
           } else {
             productMap.set(normalizedName, {
               base_product: productName,
-              total_quantity: parsed.value,
-              unit: parsed.unit,
+              total_quantity: finalValue,
+              unit: finalUnit,
               invoice_count: 1,
             });
           }
