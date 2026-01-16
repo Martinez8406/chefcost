@@ -22,6 +22,23 @@ interface AggregatedInvoiceProduct {
   total_pieces: number | null;
 }
 
+// Combined view: products from invoices with inventory data merged
+interface CombinedProduct {
+  key: string;
+  product_name: string;
+  total_weight_kg: number | null;
+  total_pieces: number | null;
+  total_quantity: number;
+  unit: string;
+  invoice_count: number;
+  // Inventory data (if exists)
+  inventory_id: string | null;
+  status: 'red' | 'yellow' | 'ok' | 'none';
+  current_stock: number | null;
+  yellow_threshold: number | null;
+  red_threshold: number | null;
+}
+
 interface InventoryProductManagerProps {
   products: InventoryProductWithStatus[];
   loading: boolean;
@@ -153,26 +170,74 @@ export function InventoryProductManager({
     );
   }, [invoices]);
 
-  // Filter aggregated products by search
-  const filteredInvoiceProducts = useMemo(() => {
-    if (!invoiceSearchQuery.trim()) return aggregatedInvoiceProducts;
+  // Combine invoice products with inventory data
+  const combinedProducts = useMemo(() => {
+    const combined: CombinedProduct[] = [];
+    const addedNames = new Set<string>();
+
+    // First, add all products from invoices with inventory match
+    aggregatedInvoiceProducts.forEach(invoiceProduct => {
+      const normalizedName = invoiceProduct.base_product.toLowerCase().trim();
+      const inventoryMatch = products.find(p => 
+        p.product_name.toLowerCase().trim() === normalizedName
+      );
+
+      combined.push({
+        key: normalizedName,
+        product_name: invoiceProduct.base_product,
+        total_weight_kg: invoiceProduct.total_weight_kg,
+        total_pieces: invoiceProduct.total_pieces,
+        total_quantity: invoiceProduct.total_quantity,
+        unit: invoiceProduct.unit,
+        invoice_count: invoiceProduct.invoice_count,
+        inventory_id: inventoryMatch?.id || null,
+        status: inventoryMatch?.status || 'none',
+        current_stock: inventoryMatch?.current_stock ?? null,
+        yellow_threshold: inventoryMatch?.yellow_threshold ?? null,
+        red_threshold: inventoryMatch?.red_threshold ?? null,
+      });
+      addedNames.add(normalizedName);
+    });
+
+    // Add inventory products that don't have invoice data
+    products.forEach(invProduct => {
+      const normalizedName = invProduct.product_name.toLowerCase().trim();
+      if (!addedNames.has(normalizedName)) {
+        combined.push({
+          key: invProduct.id,
+          product_name: invProduct.product_name,
+          total_weight_kg: null,
+          total_pieces: null,
+          total_quantity: 0,
+          unit: invProduct.unit,
+          invoice_count: 0,
+          inventory_id: invProduct.id,
+          status: invProduct.status,
+          current_stock: invProduct.current_stock,
+          yellow_threshold: invProduct.yellow_threshold,
+          red_threshold: invProduct.red_threshold,
+        });
+      }
+    });
+
+    return combined.sort((a, b) => a.product_name.localeCompare(b.product_name, 'pl'));
+  }, [aggregatedInvoiceProducts, products]);
+
+  // Filter combined products by search
+  const filteredProducts = useMemo(() => {
+    if (!invoiceSearchQuery.trim()) return combinedProducts;
     const query = invoiceSearchQuery.toLowerCase();
-    return aggregatedInvoiceProducts.filter(p => 
-      p.base_product.toLowerCase().includes(query)
+    return combinedProducts.filter(p => 
+      p.product_name.toLowerCase().includes(query)
     );
-  }, [aggregatedInvoiceProducts, invoiceSearchQuery]);
+  }, [combinedProducts, invoiceSearchQuery]);
 
   // Calculate total quantity for filtered products (weight and pieces separately)
   const totalFilteredQuantity = useMemo(() => {
-    const totals = new Map<string, number>();
     let totalWeightKg = 0;
     let totalPieces = 0;
     
-    filteredInvoiceProducts.forEach(p => {
-      const current = totals.get(p.unit) || 0;
-      totals.set(p.unit, current + p.total_quantity);
-      
-      // Accumulate weight and pieces
+    filteredProducts.forEach(p => {
       if (p.total_weight_kg !== null) {
         totalWeightKg += p.total_weight_kg;
       }
@@ -181,8 +246,8 @@ export function InventoryProductManager({
       }
     });
     
-    return { byUnit: totals, totalWeightKg, totalPieces };
-  }, [filteredInvoiceProducts]);
+    return { totalWeightKg, totalPieces };
+  }, [filteredProducts]);
 
 
   const resetForm = () => {
@@ -243,27 +308,31 @@ export function InventoryProductManager({
     setIsAddDialogOpen(false);
   };
 
-  const handleAddFromInvoice = (invoiceProduct: AggregatedInvoiceProduct) => {
-    // Check if product already exists
-    const exists = products.some(p => 
-      p.product_name.toLowerCase() === invoiceProduct.base_product.toLowerCase()
-    );
-    
-    if (exists) {
+  const handleAddFromCombined = (product: CombinedProduct) => {
+    if (product.inventory_id) {
       toast.error('Produkt już istnieje w magazynie');
       return;
     }
     
     setFormData({
-      product_name: invoiceProduct.base_product,
-      unit: (invoiceProduct.unit === 'kg' || invoiceProduct.unit === 'szt' || invoiceProduct.unit === 'l') 
-        ? invoiceProduct.unit 
+      product_name: product.product_name,
+      unit: (product.unit === 'kg' || product.unit === 'szt' || product.unit === 'l') 
+        ? product.unit 
         : 'szt',
-      current_stock: String(invoiceProduct.total_quantity.toFixed(2)),
+      current_stock: String(product.total_quantity.toFixed(2)),
       yellow_threshold: '',
       red_threshold: '',
     });
     setIsAddDialogOpen(true);
+  };
+
+  const handleEditFromCombined = (product: CombinedProduct) => {
+    if (!product.inventory_id) return;
+    
+    const inventoryProduct = products.find(p => p.id === product.inventory_id);
+    if (inventoryProduct) {
+      handleEdit(inventoryProduct);
+    }
   };
 
   const handleEdit = (product: InventoryProductWithStatus) => {
@@ -303,124 +372,9 @@ export function InventoryProductManager({
     }
   };
 
-  // Check if invoice product is already in inventory
-  const isInInventory = (productName: string) => {
-    return products.some(p => 
-      p.product_name.toLowerCase() === productName.toLowerCase()
-    );
-  };
-
   return (
     <div className="space-y-6">
-      {/* Products from invoices section */}
-      <Card className="shadow-elevated">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" />
-            Produkty z faktur
-          </CardTitle>
-          <CardDescription>
-            Produkty automatycznie zagregowane z faktur. Kliknij aby dodać do magazynu.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* Search for invoice products */}
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Szukaj w produktach z faktur..."
-              value={invoiceSearchQuery}
-              onChange={(e) => setInvoiceSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-
-          {aggregatedInvoiceProducts.length === 0 ? (
-            <div className="text-center py-6 text-muted-foreground">
-              <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
-              <p>Brak produktów z faktur</p>
-              <p className="text-sm">Dodaj faktury, aby zobaczyć produkty</p>
-            </div>
-          ) : filteredInvoiceProducts.length === 0 ? (
-            <div className="text-center py-6 text-muted-foreground">
-              <Search className="w-10 h-10 mx-auto mb-2 opacity-50" />
-              <p>Nie znaleziono produktów</p>
-            </div>
-          ) : (
-            <div className="max-h-64 overflow-y-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Produkt</TableHead>
-                    <TableHead className="text-right">Łączna ilość</TableHead>
-                    <TableHead className="text-right">Liczba faktur</TableHead>
-                    <TableHead className="w-[100px]">Akcja</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredInvoiceProducts.map((product, idx) => {
-                    const inInventory = isInInventory(product.base_product);
-                    return (
-                      <TableRow key={idx}>
-                        <TableCell className="font-medium">{product.base_product}</TableCell>
-                        <TableCell className="text-right">
-                          {/* Show both weight and pieces if available */}
-                          {product.total_weight_kg !== null && product.total_pieces !== null ? (
-                            <span>
-                              {product.total_weight_kg.toFixed(2)} kg / {Math.round(product.total_pieces)} szt
-                            </span>
-                          ) : (
-                            <span>{product.total_quantity.toFixed(2)} {product.unit}</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">{product.invoice_count}</TableCell>
-                        <TableCell>
-                          {inInventory ? (
-                            <Badge variant="secondary" className="text-xs">W magazynie</Badge>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="gap-1"
-                              onClick={() => handleAddFromInvoice(product)}
-                            >
-                              <ArrowRight className="w-3 h-3" />
-                              Dodaj
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-              {/* Sum row */}
-              {filteredInvoiceProducts.length > 0 && (
-                <div className="flex justify-end pt-3 pr-4 border-t">
-                  <div className="text-sm font-medium text-muted-foreground">
-                    Suma:{' '}
-                    {totalFilteredQuantity.totalWeightKg > 0 && (
-                      <span className="font-semibold text-foreground">
-                        {totalFilteredQuantity.totalWeightKg.toFixed(2)} kg
-                      </span>
-                    )}
-                    {totalFilteredQuantity.totalWeightKg > 0 && totalFilteredQuantity.totalPieces > 0 && (
-                      <span className="text-muted-foreground"> / </span>
-                    )}
-                    {totalFilteredQuantity.totalPieces > 0 && (
-                      <span className="font-semibold text-foreground">
-                        {Math.round(totalFilteredQuantity.totalPieces)} szt
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Inventory products section */}
+      {/* Combined Inventory Table */}
       <Card className="shadow-elevated">
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -456,14 +410,29 @@ export function InventoryProductManager({
           </div>
         </CardHeader>
         <CardContent>
+          {/* Search */}
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Szukaj produktów..."
+              value={invoiceSearchQuery}
+              onChange={(e) => setInvoiceSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
 
           {loading ? (
             <div className="text-muted-foreground text-sm">Ładowanie...</div>
-          ) : products.length === 0 ? (
+          ) : combinedProducts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
-              <p>Brak produktów magazynowych</p>
-              <p className="text-sm">Dodaj produkt ręcznie lub wybierz z listy faktur powyżej</p>
+              <p>Brak produktów</p>
+              <p className="text-sm">Dodaj faktury lub produkty ręcznie</p>
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="text-center py-6 text-muted-foreground">
+              <Search className="w-10 h-10 mx-auto mb-2 opacity-50" />
+              <p>Nie znaleziono produktów</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -471,49 +440,103 @@ export function InventoryProductManager({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Produkt</TableHead>
-                    <TableHead className="text-right">Stan</TableHead>
-                    <TableHead className="text-right">Próg żółty</TableHead>
-                    <TableHead className="text-right">Próg czerwony</TableHead>
+                    <TableHead className="text-right">Łączna ilość</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="w-[100px]">Akcje</TableHead>
+                    <TableHead className="w-[140px]">Akcje</TableHead>
+                    <TableHead className="text-right">Liczba faktur</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {products.map((product) => (
-                    <TableRow key={product.id}>
+                  {filteredProducts.map((product) => (
+                    <TableRow key={product.key}>
                       <TableCell className="font-medium">{product.product_name}</TableCell>
                       <TableCell className="text-right">
-                        {product.current_stock} {product.unit}
+                        {/* Show both weight and pieces if available */}
+                        {product.total_weight_kg !== null && product.total_pieces !== null ? (
+                          <span>
+                            {product.total_weight_kg.toFixed(2)} kg / {Math.round(product.total_pieces)} szt
+                          </span>
+                        ) : product.total_weight_kg !== null ? (
+                          <span>{product.total_weight_kg.toFixed(2)} kg</span>
+                        ) : product.total_pieces !== null ? (
+                          <span>{Math.round(product.total_pieces)} szt</span>
+                        ) : product.invoice_count > 0 ? (
+                          <span>{product.total_quantity.toFixed(2)} {product.unit}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {product.yellow_threshold} {product.unit}
+                      <TableCell>
+                        {product.status === 'none' ? (
+                          <Badge variant="outline" className="text-muted-foreground">Nie w magazynie</Badge>
+                        ) : (
+                          getStatusBadge(product.status)
+                        )}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {product.red_threshold} {product.unit}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(product.status)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(product)}
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onDelete(product.id)}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          {product.inventory_id ? (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditFromCombined(product)}
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => onDelete(product.inventory_id!)}
+                              >
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1"
+                              onClick={() => handleAddFromCombined(product)}
+                            >
+                              <ArrowRight className="w-3 h-3" />
+                              Dodaj
+                            </Button>
+                          )}
                         </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {product.invoice_count > 0 ? (
+                          <Badge variant="secondary">{product.invoice_count}</Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+              {/* Sum row */}
+              {filteredProducts.length > 0 && (totalFilteredQuantity.totalWeightKg > 0 || totalFilteredQuantity.totalPieces > 0) && (
+                <div className="flex justify-end pt-3 pr-4 border-t">
+                  <div className="text-sm font-medium text-muted-foreground">
+                    Suma:{' '}
+                    {totalFilteredQuantity.totalWeightKg > 0 && (
+                      <span className="font-semibold text-foreground">
+                        {totalFilteredQuantity.totalWeightKg.toFixed(2)} kg
+                      </span>
+                    )}
+                    {totalFilteredQuantity.totalWeightKg > 0 && totalFilteredQuantity.totalPieces > 0 && (
+                      <span className="text-muted-foreground"> / </span>
+                    )}
+                    {totalFilteredQuantity.totalPieces > 0 && (
+                      <span className="font-semibold text-foreground">
+                        {Math.round(totalFilteredQuantity.totalPieces)} szt
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
