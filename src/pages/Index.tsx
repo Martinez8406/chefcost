@@ -253,7 +253,7 @@ const Index = () => {
 
           {/* Main Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-5">
+            <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-6">
               <TabsTrigger value="upload" className="gap-2">
                 <Sparkles className="w-4 h-4" />
                 Nowa faktura
@@ -276,6 +276,10 @@ const Index = () => {
                 {alertTabStatus !== 'none' && (
                   <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />
                 )}
+              </TabsTrigger>
+              <TabsTrigger value="inventory" className="gap-2">
+                <Package className="w-4 h-4" />
+                Magazyn
               </TabsTrigger>
             </TabsList>
 
@@ -393,6 +397,11 @@ const Index = () => {
               <div className="max-w-2xl mx-auto space-y-6">
                 <PriceAlerts invoices={invoices} selectedMonth={selectedMonth} />
                 <InventoryAlerts alertProducts={inventoryAlertProducts} loading={inventoryLoading} />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="inventory" className="mt-6">
+              <div className="max-w-2xl mx-auto">
                 <InventoryProductManager
                   products={inventoryProducts}
                   loading={inventoryLoading}
