@@ -90,7 +90,7 @@ function InventoryAlertCard({ product }: InventoryAlertCardProps) {
           </div>
           <div className="text-sm text-muted-foreground">
             <span className="font-medium">
-              Aktualny stan: {product.current_stock} {product.unit}
+              Aktualny stan: {product.calculated_stock ?? product.current_stock} {product.unit}
             </span>
           </div>
           <div className="text-xs text-muted-foreground">
