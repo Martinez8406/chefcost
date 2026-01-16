@@ -195,7 +195,7 @@ const Index = () => {
         <div className="space-y-8">
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold text-foreground mb-3">Wyodrębnij dane z faktur </h2>
+            <h2 className="text-3xl font-bold text-foreground mb-3">ChefControl </h2>
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
               Oblicz Food Cost za dany miesiąc.
