@@ -381,7 +381,7 @@ export function InventoryProductManager({
     );
   }, [combinedProducts, invoiceSearchQuery]);
 
-  // Calculate total quantity for filtered products (weight and pieces separately), including current_stock
+  // Calculate total quantity for filtered products (weight and pieces separately), using current_stock as override
   const totalFilteredQuantity = useMemo(() => {
     let totalWeightKg = 0;
     let totalPieces = 0;
@@ -390,20 +390,20 @@ export function InventoryProductManager({
       const manualStock = p.current_stock ?? 0;
       const productUnit = p.unit || 'szt';
       
-      // Add invoice quantities
-      if (p.total_weight_kg !== null) {
-        totalWeightKg += p.total_weight_kg;
-      }
-      if (p.total_pieces !== null) {
-        totalPieces += p.total_pieces;
-      }
-      
-      // Add manual stock to appropriate field
-      if (manualStock > 0) {
+      // If product has manual stock set, use only that value
+      if (p.inventory_id && p.current_stock !== null && p.current_stock > 0) {
         if (productUnit === 'kg' || productUnit === 'l') {
           totalWeightKg += manualStock;
         } else if (productUnit === 'szt') {
           totalPieces += manualStock;
+        }
+      } else {
+        // Otherwise use invoice quantities
+        if (p.total_weight_kg !== null) {
+          totalWeightKg += p.total_weight_kg;
+        }
+        if (p.total_pieces !== null) {
+          totalPieces += p.total_pieces;
         }
       }
     });
@@ -660,17 +660,14 @@ export function InventoryProductManager({
                           const manualStock = product.current_stock ?? 0;
                           const productUnit = product.unit || 'szt';
                           
-                          // Add manual stock to the appropriate field
-                          let displayWeightKg = product.total_weight_kg;
-                          let displayPieces = product.total_pieces;
-                          
-                          if (manualStock > 0) {
-                            if (productUnit === 'kg' || productUnit === 'l') {
-                              displayWeightKg = (displayWeightKg || 0) + manualStock;
-                            } else if (productUnit === 'szt') {
-                              displayPieces = (displayPieces || 0) + manualStock;
-                            }
+                          // If product has manual stock set, display only that value (not adding to invoice quantities)
+                          if (product.inventory_id && product.current_stock !== null && product.current_stock > 0) {
+                            return <span>{manualStock} {productUnit}</span>;
                           }
+                          
+                          // Otherwise show invoice quantities
+                          const displayWeightKg = product.total_weight_kg;
+                          const displayPieces = product.total_pieces;
                           
                           if (displayWeightKg !== null && displayPieces !== null) {
                             return <span>{displayWeightKg.toFixed(2)} kg / {Math.round(displayPieces)} szt</span>;
@@ -680,8 +677,6 @@ export function InventoryProductManager({
                             return <span>{Math.round(displayPieces)} szt</span>;
                           } else if (product.invoice_count > 0) {
                             return <span>{product.total_quantity.toFixed(2)} {productUnit}</span>;
-                          } else if (manualStock > 0) {
-                            return <span>{manualStock} {productUnit}</span>;
                           } else {
                             return <span className="text-muted-foreground">—</span>;
                           }
