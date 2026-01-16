@@ -17,6 +17,9 @@ interface AggregatedInvoiceProduct {
   total_quantity: number;
   unit: string;
   invoice_count: number;
+  // Additional info for display: both weight and pieces if available
+  total_weight_kg: number | null;
+  total_pieces: number | null;
 }
 
 interface InventoryProductManagerProps {
@@ -94,8 +97,21 @@ export function InventoryProductManager({
         const parsed = parseQuantity(item.quantity);
         
         if (parsed) {
-          // If package_weight exists, product is sold by weight (kg)
-          // Override unit to 'kg' and use package_weight * quantity for total
+          // Determine weight and pieces from invoice data
+          let weightKg: number | null = null;
+          let pieces: number | null = null;
+          
+          // If package_weight exists, calculate total weight
+          if (item.package_weight && item.package_weight > 0) {
+            weightKg = parsed.value * item.package_weight;
+            pieces = parsed.value; // The quantity is pieces
+          } else if (parsed.unit === 'kg') {
+            weightKg = parsed.value;
+          } else if (parsed.unit === 'szt') {
+            pieces = parsed.value;
+          }
+          
+          // Determine primary unit for aggregation
           let finalUnit = parsed.unit;
           let finalValue = parsed.value;
           
@@ -106,10 +122,17 @@ export function InventoryProductManager({
           
           const existing = productMap.get(normalizedName);
           if (existing) {
-            // Only aggregate if same unit
+            // Aggregate all values
+            existing.invoice_count += 1;
             if (existing.unit === finalUnit) {
               existing.total_quantity += finalValue;
-              existing.invoice_count += 1;
+            }
+            // Accumulate weight and pieces separately
+            if (weightKg !== null) {
+              existing.total_weight_kg = (existing.total_weight_kg || 0) + weightKg;
+            }
+            if (pieces !== null) {
+              existing.total_pieces = (existing.total_pieces || 0) + pieces;
             }
           } else {
             productMap.set(normalizedName, {
@@ -117,6 +140,8 @@ export function InventoryProductManager({
               total_quantity: finalValue,
               unit: finalUnit,
               invoice_count: 1,
+              total_weight_kg: weightKg,
+              total_pieces: pieces,
             });
           }
         }
@@ -327,7 +352,14 @@ export function InventoryProductManager({
                       <TableRow key={idx}>
                         <TableCell className="font-medium">{product.base_product}</TableCell>
                         <TableCell className="text-right">
-                          {product.total_quantity.toFixed(2)} {product.unit}
+                          {/* Show both weight and pieces if available */}
+                          {product.total_weight_kg !== null && product.total_pieces !== null ? (
+                            <span>
+                              {product.total_weight_kg.toFixed(2)} kg / {Math.round(product.total_pieces)} szt
+                            </span>
+                          ) : (
+                            <span>{product.total_quantity.toFixed(2)} {product.unit}</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">{product.invoice_count}</TableCell>
                         <TableCell>
