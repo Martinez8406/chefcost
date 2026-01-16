@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Package, Plus, Minus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2, Unlink } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2, Unlink } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
@@ -101,7 +101,6 @@ export function InventoryProductManager({
   onDeleteAlias,
 }: InventoryProductManagerProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isSubtractDialogOpen, setIsSubtractDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
@@ -115,11 +114,6 @@ export function InventoryProductManager({
     current_stock: '',
     yellow_threshold: '',
     red_threshold: '',
-  });
-  // Subtract form state
-  const [subtractData, setSubtractData] = useState({
-    product_id: '',
-    amount: '',
   });
 
   // Aggregate products from all invoices
@@ -476,30 +470,6 @@ export function InventoryProductManager({
     setIsAddDialogOpen(false);
   };
 
-  const handleSubtract = async () => {
-    if (!subtractData.product_id) {
-      toast.error('Wybierz produkt');
-      return;
-    }
-    const amount = parseFloat(subtractData.amount);
-    if (isNaN(amount) || amount <= 0) {
-      toast.error('Podaj prawidłową ilość do odjęcia');
-      return;
-    }
-
-    const product = products.find(p => p.id === subtractData.product_id);
-    if (!product) {
-      toast.error('Nie znaleziono produktu');
-      return;
-    }
-
-    const newStock = Math.max(0, product.current_stock - amount);
-    await onUpdate(product.id, { current_stock: newStock });
-
-    setSubtractData({ product_id: '', amount: '' });
-    setIsSubtractDialogOpen(false);
-    toast.success(`Odjęto ${amount} ${product.unit} z "${product.product_name}"`);
-  };
 
   const handleAddFromCombined = (product: CombinedProduct) => {
     if (product.inventory_id) {
@@ -592,56 +562,6 @@ export function InventoryProductManager({
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <Dialog open={isSubtractDialogOpen} onOpenChange={setIsSubtractDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button size="sm" variant="outline" className="gap-2">
-                    <Minus className="w-4 h-4" />
-                    Odejmij produkt
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Odejmij ilość produktu</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label>Produkt</Label>
-                      <Select
-                        value={subtractData.product_id}
-                        onValueChange={(value) => setSubtractData(prev => ({ ...prev, product_id: value }))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Wybierz produkt..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {products.map(p => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.product_name} ({p.current_stock} {p.unit})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Ilość do odjęcia</Label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={subtractData.amount}
-                        onChange={(e) => setSubtractData(prev => ({ ...prev, amount: e.target.value }))}
-                        placeholder="np. 5"
-                      />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="outline" onClick={() => setSubtractData({ product_id: '', amount: '' })}>Anuluj</Button>
-                    </DialogClose>
-                    <Button onClick={handleSubtract} variant="destructive">Odejmij</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
               <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" className="gap-2">
