@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,13 +7,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Package, Plus, Trash2, Edit2, AlertCircle } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, FileText, ArrowRight } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
+import { InvoiceEntry, LineItem } from '@/types/invoice';
 import { toast } from 'sonner';
+
+interface AggregatedInvoiceProduct {
+  base_product: string;
+  total_quantity: number;
+  unit: string;
+  invoice_count: number;
+}
 
 interface InventoryProductManagerProps {
   products: InventoryProductWithStatus[];
   loading: boolean;
+  invoices: InvoiceEntry[];
   onAdd: (product: Omit<InventoryProduct, 'id' | 'created_at' | 'updated_at'>) => Promise<any>;
   onUpdate: (id: string, updates: Partial<Omit<InventoryProduct, 'id' | 'created_at' | 'updated_at'>>) => Promise<any>;
   onDelete: (id: string) => Promise<void>;
@@ -25,15 +34,39 @@ const UNITS: Array<{ value: 'kg' | 'szt' | 'l'; label: string }> = [
   { value: 'l', label: 'l' },
 ];
 
+// Parse quantity from string like "5 kg", "10 szt", "2.5 l"
+function parseQuantity(quantityStr: string | null): { value: number; unit: string } | null {
+  if (!quantityStr) return null;
+  
+  const match = quantityStr.trim().match(/^([\d.,]+)\s*(.*)$/);
+  if (!match) return null;
+  
+  const value = parseFloat(match[1].replace(',', '.'));
+  const unit = match[2].toLowerCase().trim() || 'szt';
+  
+  if (isNaN(value)) return null;
+  
+  // Normalize units
+  let normalizedUnit = unit;
+  if (unit.includes('kg') || unit.includes('kilo')) normalizedUnit = 'kg';
+  else if (unit.includes('l') || unit.includes('litr')) normalizedUnit = 'l';
+  else if (unit.includes('szt') || unit.includes('op') || unit === '' || unit.includes('x')) normalizedUnit = 'szt';
+  
+  return { value, unit: normalizedUnit };
+}
+
 export function InventoryProductManager({
   products,
   loading,
+  invoices,
   onAdd,
   onUpdate,
   onDelete,
 }: InventoryProductManagerProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -43,6 +76,61 @@ export function InventoryProductManager({
     yellow_threshold: '',
     red_threshold: '',
   });
+
+  // Aggregate products from all invoices
+  const aggregatedInvoiceProducts = useMemo(() => {
+    const productMap = new Map<string, AggregatedInvoiceProduct>();
+    
+    invoices.forEach(invoice => {
+      invoice.data.line_items.forEach(item => {
+        const productName = item.base_product || item.product_name;
+        if (!productName) return;
+        
+        const normalizedName = productName.toLowerCase().trim();
+        const parsed = parseQuantity(item.quantity);
+        
+        if (parsed) {
+          const existing = productMap.get(normalizedName);
+          if (existing) {
+            // Only aggregate if same unit
+            if (existing.unit === parsed.unit) {
+              existing.total_quantity += parsed.value;
+              existing.invoice_count += 1;
+            }
+          } else {
+            productMap.set(normalizedName, {
+              base_product: productName,
+              total_quantity: parsed.value,
+              unit: parsed.unit,
+              invoice_count: 1,
+            });
+          }
+        }
+      });
+    });
+    
+    return Array.from(productMap.values()).sort((a, b) => 
+      a.base_product.localeCompare(b.base_product, 'pl')
+    );
+  }, [invoices]);
+
+  // Filter aggregated products by search
+  const filteredInvoiceProducts = useMemo(() => {
+    if (!invoiceSearchQuery.trim()) return aggregatedInvoiceProducts;
+    const query = invoiceSearchQuery.toLowerCase();
+    return aggregatedInvoiceProducts.filter(p => 
+      p.base_product.toLowerCase().includes(query)
+    );
+  }, [aggregatedInvoiceProducts, invoiceSearchQuery]);
+
+  // Filter inventory products by search
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery.trim()) return products;
+    const query = searchQuery.toLowerCase();
+    return products.filter(p => 
+      p.product_name.toLowerCase().includes(query)
+    );
+  }, [products, searchQuery]);
 
   const resetForm = () => {
     setFormData({
@@ -102,6 +190,29 @@ export function InventoryProductManager({
     setIsAddDialogOpen(false);
   };
 
+  const handleAddFromInvoice = (invoiceProduct: AggregatedInvoiceProduct) => {
+    // Check if product already exists
+    const exists = products.some(p => 
+      p.product_name.toLowerCase() === invoiceProduct.base_product.toLowerCase()
+    );
+    
+    if (exists) {
+      toast.error('Produkt już istnieje w magazynie');
+      return;
+    }
+    
+    setFormData({
+      product_name: invoiceProduct.base_product,
+      unit: (invoiceProduct.unit === 'kg' || invoiceProduct.unit === 'szt' || invoiceProduct.unit === 'l') 
+        ? invoiceProduct.unit 
+        : 'szt',
+      current_stock: String(invoiceProduct.total_quantity.toFixed(2)),
+      yellow_threshold: '',
+      red_threshold: '',
+    });
+    setIsAddDialogOpen(true);
+  };
+
   const handleEdit = (product: InventoryProductWithStatus) => {
     setEditingProduct(product);
     setFormData({
@@ -139,119 +250,225 @@ export function InventoryProductManager({
     }
   };
 
+  // Check if invoice product is already in inventory
+  const isInInventory = (productName: string) => {
+    return products.some(p => 
+      p.product_name.toLowerCase() === productName.toLowerCase()
+    );
+  };
+
   return (
-    <Card className="shadow-elevated">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="w-5 h-5" />
-              Zarządzanie magazynem
-            </CardTitle>
-            <CardDescription>
-              Dodaj produkty i ustaw progi alertów
-            </CardDescription>
+    <div className="space-y-6">
+      {/* Products from invoices section */}
+      <Card className="shadow-elevated">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="w-5 h-5" />
+            Produkty z faktur
+          </CardTitle>
+          <CardDescription>
+            Produkty automatycznie zagregowane z faktur. Kliknij aby dodać do magazynu.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {/* Search for invoice products */}
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Szukaj w produktach z faktur..."
+              value={invoiceSearchQuery}
+              onChange={(e) => setInvoiceSearchQuery(e.target.value)}
+              className="pl-10"
+            />
           </div>
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="gap-2">
-                <Plus className="w-4 h-4" />
-                Dodaj produkt
-              </Button>
-            </DialogTrigger>
+
+          {aggregatedInvoiceProducts.length === 0 ? (
+            <div className="text-center py-6 text-muted-foreground">
+              <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
+              <p>Brak produktów z faktur</p>
+              <p className="text-sm">Dodaj faktury, aby zobaczyć produkty</p>
+            </div>
+          ) : filteredInvoiceProducts.length === 0 ? (
+            <div className="text-center py-6 text-muted-foreground">
+              <Search className="w-10 h-10 mx-auto mb-2 opacity-50" />
+              <p>Nie znaleziono produktów</p>
+            </div>
+          ) : (
+            <div className="max-h-64 overflow-y-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Produkt</TableHead>
+                    <TableHead className="text-right">Łączna ilość</TableHead>
+                    <TableHead className="text-right">Liczba faktur</TableHead>
+                    <TableHead className="w-[100px]">Akcja</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredInvoiceProducts.map((product, idx) => {
+                    const inInventory = isInInventory(product.base_product);
+                    return (
+                      <TableRow key={idx}>
+                        <TableCell className="font-medium">{product.base_product}</TableCell>
+                        <TableCell className="text-right">
+                          {product.total_quantity.toFixed(2)} {product.unit}
+                        </TableCell>
+                        <TableCell className="text-right">{product.invoice_count}</TableCell>
+                        <TableCell>
+                          {inInventory ? (
+                            <Badge variant="secondary" className="text-xs">W magazynie</Badge>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1"
+                              onClick={() => handleAddFromInvoice(product)}
+                            >
+                              <ArrowRight className="w-3 h-3" />
+                              Dodaj
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Inventory products section */}
+      <Card className="shadow-elevated">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="w-5 h-5" />
+                Magazyn
+              </CardTitle>
+              <CardDescription>
+                Zarządzaj stanami magazynowymi i progami alertów
+              </CardDescription>
+            </div>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-2">
+                  <Plus className="w-4 h-4" />
+                  Dodaj produkt
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Dodaj nowy produkt</DialogTitle>
+                </DialogHeader>
+                <ProductForm formData={formData} setFormData={setFormData} />
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline" onClick={resetForm}>Anuluj</Button>
+                  </DialogClose>
+                  <Button onClick={handleAdd}>Dodaj</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {/* Search for inventory products */}
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Szukaj w magazynie..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          {loading ? (
+            <div className="text-muted-foreground text-sm">Ładowanie...</div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
+              <p>Brak produktów magazynowych</p>
+              <p className="text-sm">Dodaj produkt ręcznie lub wybierz z listy faktur powyżej</p>
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Search className="w-12 h-12 mx-auto mb-2 opacity-50" />
+              <p>Nie znaleziono produktów</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Produkt</TableHead>
+                    <TableHead className="text-right">Stan</TableHead>
+                    <TableHead className="text-right">Próg żółty</TableHead>
+                    <TableHead className="text-right">Próg czerwony</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="w-[100px]">Akcje</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredProducts.map((product) => (
+                    <TableRow key={product.id}>
+                      <TableCell className="font-medium">{product.product_name}</TableCell>
+                      <TableCell className="text-right">
+                        {product.current_stock} {product.unit}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {product.yellow_threshold} {product.unit}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {product.red_threshold} {product.unit}
+                      </TableCell>
+                      <TableCell>{getStatusBadge(product.status)}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(product)}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onDelete(product.id)}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {/* Edit Dialog */}
+          <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Dodaj nowy produkt</DialogTitle>
+                <DialogTitle>Edytuj produkt</DialogTitle>
               </DialogHeader>
               <ProductForm formData={formData} setFormData={setFormData} />
               <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline" onClick={resetForm}>Anuluj</Button>
-                </DialogClose>
-                <Button onClick={handleAdd}>Dodaj</Button>
+                <Button variant="outline" onClick={() => { resetForm(); setEditingProduct(null); }}>
+                  Anuluj
+                </Button>
+                <Button onClick={handleUpdate}>Zapisz</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <div className="text-muted-foreground text-sm">Ładowanie...</div>
-        ) : products.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
-            <p>Brak produktów magazynowych</p>
-            <p className="text-sm">Dodaj pierwszy produkt, aby rozpocząć śledzenie stanów</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Produkt</TableHead>
-                  <TableHead className="text-right">Stan</TableHead>
-                  <TableHead className="text-right">Próg żółty</TableHead>
-                  <TableHead className="text-right">Próg czerwony</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-[100px]">Akcje</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products.map((product) => (
-                  <TableRow key={product.id}>
-                    <TableCell className="font-medium">{product.product_name}</TableCell>
-                    <TableCell className="text-right">
-                      {product.current_stock} {product.unit}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {product.yellow_threshold} {product.unit}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {product.red_threshold} {product.unit}
-                    </TableCell>
-                    <TableCell>{getStatusBadge(product.status)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(product)}
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onDelete(product.id)}
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-
-        {/* Edit Dialog */}
-        <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Edytuj produkt</DialogTitle>
-            </DialogHeader>
-            <ProductForm formData={formData} setFormData={setFormData} />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => { resetForm(); setEditingProduct(null); }}>
-                Anuluj
-              </Button>
-              <Button onClick={handleUpdate}>Zapisz</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
