@@ -524,14 +524,18 @@ export function InventoryProductManager({
     setEditingProduct(null);
   };
 
-  const getStatusBadge = (status: 'red' | 'yellow' | 'ok') => {
+  const getStatusBadge = (status: 'red' | 'yellow' | 'ok' | 'none' | undefined | null) => {
     switch (status) {
       case 'red':
         return <Badge variant="destructive">Krytyczny</Badge>;
       case 'yellow':
         return <Badge className="bg-amber-500 text-white hover:bg-amber-600">Niski</Badge>;
-      default:
+      case 'ok':
         return <Badge variant="secondary" className="bg-green-100 text-green-800">OK</Badge>;
+      case 'none':
+        return <Badge variant="outline" className="text-muted-foreground">Nie w magazynie</Badge>;
+      default:
+        return <Badge variant="outline" className="text-muted-foreground">Nieznany</Badge>;
     }
   };
 
@@ -684,11 +688,7 @@ export function InventoryProductManager({
                         })()}
                       </TableCell>
                       <TableCell>
-                        {product.status === 'none' ? (
-                          <Badge variant="outline" className="text-muted-foreground">Nie w magazynie</Badge>
-                        ) : (
-                          getStatusBadge(product.status)
-                        )}
+                        {getStatusBadge(product.status)}
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
