@@ -171,7 +171,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
     fetchProducts();
   }, [fetchProducts]);
 
-  // Calculate products with status including invoice-based stock
+  // Calculate products with status including invoice-based stock + manual current_stock
   const productsWithStatus = useMemo((): InventoryProductWithStatus[] => {
     return products.map((product) => {
       // Calculate stock from invoices (considering aliases)
@@ -182,15 +182,17 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
         aliases
       );
 
-      // Use calculated stock if available, otherwise use current_stock from DB
-      const effectiveStock = calculatedStock > 0 ? calculatedStock : product.current_stock;
+      // Total stock = invoice stock + manual current_stock (corrections/additions)
+      const totalStock = calculatedStock + product.current_stock;
 
       return {
         ...product,
         calculated_stock: calculatedStock,
-        current_stock: effectiveStock,
+        // Keep original current_stock for display purposes
+        current_stock: product.current_stock,
+        // Add a new field for effective/total stock used for status calculation
         status: getInventoryStatus(
-          effectiveStock,
+          totalStock,
           product.yellow_threshold,
           product.red_threshold
         ),
