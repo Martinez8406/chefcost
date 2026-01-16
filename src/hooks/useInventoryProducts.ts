@@ -32,7 +32,7 @@ export function getInventoryStatus(
   return 'ok';
 }
 
-// Helper to normalize name for comparison
+// Helper to normalize name for comparison - remove extra spaces and lowercase
 function normalizeProductName(name: string): string {
   return name.toLowerCase().trim().replace(/\s+/g, ' ');
 }
@@ -46,11 +46,15 @@ function calculateStockFromInvoices(
 ): number {
   // Get all names that map to this product (product name + all alias invoice_names)
   const productAliases = aliases.filter(a => a.base_product_id === productId);
-  const allNames = new Set<string>([
-    normalizeProductName(productName),
-    ...productAliases.map(a => normalizeProductName(a.invoice_name)),
-    ...productAliases.map(a => a.normalized_name) // Also include normalized names
-  ]);
+  
+  // Build a set of all normalized names that should match this product
+  const allNames = new Set<string>();
+  allNames.add(normalizeProductName(productName));
+  
+  productAliases.forEach(alias => {
+    allNames.add(normalizeProductName(alias.invoice_name));
+    allNames.add(alias.normalized_name); // Already normalized in DB
+  });
 
   let totalWeight = 0;
   let totalPieces = 0;
@@ -61,7 +65,9 @@ function calculateStockFromInvoices(
       const baseName = normalizeProductName(item.base_product || '');
       
       // Check if this item matches any of the product names or aliases
-      if (allNames.has(itemName) || allNames.has(baseName)) {
+      const matches = allNames.has(itemName) || allNames.has(baseName);
+      
+      if (matches) {
         const quantity = Number(item.quantity) || 0;
         const packageWeight = item.package_weight ? Number(item.package_weight) : null;
         
