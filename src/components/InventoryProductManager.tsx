@@ -8,11 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2, Unlink } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Unlink } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
-import { MergeProductsDialog } from './MergeProductsDialog';
 import { ManageAliasesDialog } from './ManageAliasesDialog';
 import { toast } from 'sonner';
 
@@ -103,8 +102,6 @@ export function InventoryProductManager({
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
-  const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
-  const [productToMerge, setProductToMerge] = useState<CombinedProduct | null>(null);
   const [manageAliasesOpen, setManageAliasesOpen] = useState(false);
   const [aliasesToManage, setAliasesToManage] = useState<{ productName: string; aliases: ProductAlias[] }>({ productName: '', aliases: [] });
   // Form state
@@ -333,66 +330,6 @@ export function InventoryProductManager({
   }, [aggregatedInvoiceProducts, products, aliases, aliasLookup]);
 
   // Find similar products for merging (simple word-based matching)
-  const findSimilarProducts = (product: CombinedProduct): CombinedProduct[] => {
-    const productName = product.product_name.toLowerCase().trim();
-    const productWords = productName.split(/\s+/).filter(w => w.length > 2);
-    
-    return combinedProducts.filter(p => {
-      if (p.key === product.key) return false;
-      if (p.is_alias) return false;
-      
-      const otherName = p.product_name.toLowerCase().trim();
-      const otherWords = otherName.split(/\s+/).filter(w => w.length > 2);
-      
-      // Check if there's significant word overlap
-      const matchingWords = productWords.filter(word => 
-        otherWords.some(otherWord => 
-          otherWord.includes(word) || word.includes(otherWord)
-        )
-      );
-      
-      return matchingWords.length > 0;
-    });
-  };
-
-  const handleOpenMergeDialog = (product: CombinedProduct) => {
-    setProductToMerge(product);
-    setMergeDialogOpen(true);
-  };
-
-  const handleMergeProducts = async (sourceProductName: string, targetProductNames: string[]) => {
-    // Find or create the base product
-    const sourceProduct = combinedProducts.find(p => p.product_name === sourceProductName);
-    if (!sourceProduct) return;
-
-    let baseProductId = sourceProduct.inventory_id;
-    
-    // If source is not in inventory, add it first
-    if (!baseProductId) {
-      const result = await onAdd({
-        product_name: sourceProduct.product_name,
-        unit: (sourceProduct.unit === 'kg' || sourceProduct.unit === 'szt' || sourceProduct.unit === 'l') 
-          ? sourceProduct.unit 
-          : 'kg',
-        current_stock: 0,
-        yellow_threshold: 10,
-        red_threshold: 5,
-      });
-      if (result) {
-        baseProductId = result.id;
-      } else {
-        return;
-      }
-    }
-
-    // Add aliases for each target product
-    for (const targetName of targetProductNames) {
-      await onAddAlias({
-        base_product_id: baseProductId,
-        invoice_name: targetName,
-      });
-    }
-  };
 
   // Filter combined products by search
   const filteredProducts = useMemo(() => {
@@ -655,24 +592,9 @@ export function InventoryProductManager({
                         <div className="flex items-center gap-2">
                           <span>{product.product_name}</span>
                           {product.merged_names.length > 0 && (
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger>
-                                  <Badge variant="outline" className="gap-1 text-xs">
-                                    <Link2 className="w-3 h-3" />
-                                    {product.merged_names.length}
-                                  </Badge>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <div className="text-xs">
-                                    <div className="font-medium mb-1">Połączone produkty:</div>
-                                    {product.merged_names.map((name, i) => (
-                                      <div key={i}>• {name}</div>
-                                    ))}
-                                  </div>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
+                            <Badge variant="outline" className="gap-1 text-xs">
+                              {product.merged_names.length} połączonych
+                            </Badge>
                           )}
                         </div>
                       </TableCell>
@@ -711,20 +633,6 @@ export function InventoryProductManager({
                         <div className="flex gap-1">
                           {product.inventory_id ? (
                             <>
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleOpenMergeDialog(product)}
-                                    >
-                                      <Link2 className="w-4 h-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Połącz z podobnymi</TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
                               {product.merged_names.length > 0 && (
                                 <TooltipProvider>
                                   <Tooltip>
@@ -758,22 +666,6 @@ export function InventoryProductManager({
                             </>
                           ) : (
                             <>
-                              {findSimilarProducts(product).length > 0 && (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => handleOpenMergeDialog(product)}
-                                      >
-                                        <Link2 className="w-4 h-4 text-primary" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>Połącz z podobnymi ({findSimilarProducts(product).length})</TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              )}
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -838,27 +730,6 @@ export function InventoryProductManager({
             </DialogContent>
           </Dialog>
 
-          {/* Merge Products Dialog */}
-          {productToMerge && (
-            <MergeProductsDialog
-              open={mergeDialogOpen}
-              onOpenChange={setMergeDialogOpen}
-              sourceProduct={{
-                name: productToMerge.product_name,
-                invoice_count: productToMerge.invoice_count,
-                total_weight_kg: productToMerge.total_weight_kg,
-                total_pieces: productToMerge.total_pieces,
-              }}
-              similarProducts={findSimilarProducts(productToMerge).map(p => ({
-                name: p.product_name,
-                invoice_count: p.invoice_count,
-                total_weight_kg: p.total_weight_kg,
-                total_pieces: p.total_pieces,
-              }))}
-              baseProductId={productToMerge.inventory_id}
-              onMerge={handleMergeProducts}
-            />
-          )}
 
           {/* Manage Aliases Dialog */}
           <ManageAliasesDialog
