@@ -137,6 +137,16 @@ export function InventoryProductManager({
     );
   }, [aggregatedInvoiceProducts, invoiceSearchQuery]);
 
+  // Calculate total quantity for filtered products (only for same units)
+  const totalFilteredQuantity = useMemo(() => {
+    const totals = new Map<string, number>();
+    filteredInvoiceProducts.forEach(p => {
+      const current = totals.get(p.unit) || 0;
+      totals.set(p.unit, current + p.total_quantity);
+    });
+    return totals;
+  }, [filteredInvoiceProducts]);
+
 
   const resetForm = () => {
     setFormData({
@@ -340,6 +350,20 @@ export function InventoryProductManager({
                   })}
                 </TableBody>
               </Table>
+              {/* Sum row */}
+              {filteredInvoiceProducts.length > 0 && (
+                <div className="flex justify-end pt-3 pr-4 border-t">
+                  <div className="text-sm font-medium text-muted-foreground">
+                    Suma:{' '}
+                    {Array.from(totalFilteredQuantity.entries()).map(([unit, total], idx) => (
+                      <span key={unit} className="font-semibold text-foreground">
+                        {idx > 0 && ' + '}
+                        {total.toFixed(2)} {unit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
