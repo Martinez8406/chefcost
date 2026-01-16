@@ -21,7 +21,6 @@ import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/inv
 import { useAuth } from '@/hooks/useAuth';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
-import logo from '@/assets/logo.png';
 const Index = () => {
   const navigate = useNavigate();
   const {
@@ -189,19 +188,7 @@ const Index = () => {
     return null;
   }
   const isDataLoading = invoicesLoading || staffLoading;
-  return <div className="min-h-screen bg-background gradient-subtle relative">
-      {/* Subtle watermark logo */}
-      <div 
-        className="fixed inset-0 pointer-events-none flex items-center justify-center z-0"
-        aria-hidden="true"
-      >
-        <img 
-          src={logo} 
-          alt="" 
-          className="w-96 h-96 opacity-[0.03] select-none"
-        />
-      </div>
-      
+  return <div className="min-h-screen bg-background gradient-subtle">
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-8">
