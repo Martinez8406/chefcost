@@ -162,14 +162,26 @@ export function InventoryProductManager({
     );
   }, [aggregatedInvoiceProducts, invoiceSearchQuery]);
 
-  // Calculate total quantity for filtered products (only for same units)
+  // Calculate total quantity for filtered products (weight and pieces separately)
   const totalFilteredQuantity = useMemo(() => {
     const totals = new Map<string, number>();
+    let totalWeightKg = 0;
+    let totalPieces = 0;
+    
     filteredInvoiceProducts.forEach(p => {
       const current = totals.get(p.unit) || 0;
       totals.set(p.unit, current + p.total_quantity);
+      
+      // Accumulate weight and pieces
+      if (p.total_weight_kg !== null) {
+        totalWeightKg += p.total_weight_kg;
+      }
+      if (p.total_pieces !== null) {
+        totalPieces += p.total_pieces;
+      }
     });
-    return totals;
+    
+    return { byUnit: totals, totalWeightKg, totalPieces };
   }, [filteredInvoiceProducts]);
 
 
@@ -387,12 +399,19 @@ export function InventoryProductManager({
                 <div className="flex justify-end pt-3 pr-4 border-t">
                   <div className="text-sm font-medium text-muted-foreground">
                     Suma:{' '}
-                    {Array.from(totalFilteredQuantity.entries()).map(([unit, total], idx) => (
-                      <span key={unit} className="font-semibold text-foreground">
-                        {idx > 0 && ' + '}
-                        {total.toFixed(2)} {unit}
+                    {totalFilteredQuantity.totalWeightKg > 0 && (
+                      <span className="font-semibold text-foreground">
+                        {totalFilteredQuantity.totalWeightKg.toFixed(2)} kg
                       </span>
-                    ))}
+                    )}
+                    {totalFilteredQuantity.totalWeightKg > 0 && totalFilteredQuantity.totalPieces > 0 && (
+                      <span className="text-muted-foreground"> / </span>
+                    )}
+                    {totalFilteredQuantity.totalPieces > 0 && (
+                      <span className="font-semibold text-foreground">
+                        {Math.round(totalFilteredQuantity.totalPieces)} szt
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
