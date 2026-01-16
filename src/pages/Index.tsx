@@ -53,6 +53,11 @@ const Index = () => {
     deleteStaffUsage
   } = useStaffUsages(user?.id);
   const {
+    aliases: productAliases,
+    addAlias: addProductAlias,
+    deleteAlias: deleteProductAlias
+  } = useProductAliases(user?.id);
+  const {
     products: inventoryProducts,
     alertProducts: inventoryAlertProducts,
     loading: inventoryLoading,
@@ -61,12 +66,7 @@ const Index = () => {
     deleteProduct: deleteInventoryProduct,
     hasRedAlert: hasInventoryRedAlert,
     hasYellowAlert: hasInventoryYellowAlert
-  } = useInventoryProducts(user?.id);
-  const {
-    aliases: productAliases,
-    addAlias: addProductAlias,
-    deleteAlias: deleteProductAlias
-  } = useProductAliases(user?.id);
+  } = useInventoryProducts(user?.id, { invoices, aliases: productAliases });
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);

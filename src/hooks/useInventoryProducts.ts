@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { InvoiceEntry, LineItem } from '@/types/invoice';
+import { ProductAlias } from '@/hooks/useProductAliases';
 
 export interface InventoryProduct {
   id: string;
@@ -17,6 +19,7 @@ export type InventoryAlertStatus = 'red' | 'yellow' | 'ok';
 
 export interface InventoryProductWithStatus extends InventoryProduct {
   status: InventoryAlertStatus;
+  calculated_stock?: number; // Stock calculated from invoices
 }
 
 export function getInventoryStatus(
@@ -29,8 +32,57 @@ export function getInventoryStatus(
   return 'ok';
 }
 
-export function useInventoryProducts(userId: string | undefined) {
-  const [products, setProducts] = useState<InventoryProductWithStatus[]>([]);
+// Helper to calculate stock from invoices for a product and its aliases
+function calculateStockFromInvoices(
+  productId: string,
+  productName: string,
+  invoices: InvoiceEntry[],
+  aliases: ProductAlias[]
+): number {
+  // Get all names that map to this product (product name + all aliases)
+  const productAliases = aliases.filter(a => a.base_product_id === productId);
+  const allNames = new Set<string>([
+    productName.toLowerCase().trim(),
+    ...productAliases.map(a => a.normalized_name)
+  ]);
+
+  let totalWeight = 0;
+  let totalPieces = 0;
+
+  invoices.forEach(invoice => {
+    invoice.data.line_items.forEach((item: LineItem) => {
+      const itemName = (item.product_name || '').toLowerCase().trim();
+      const baseName = (item.base_product || '').toLowerCase().trim();
+      
+      // Check if this item matches any of the product names or aliases
+      if (allNames.has(itemName) || allNames.has(baseName)) {
+        const quantity = Number(item.quantity) || 0;
+        const packageWeight = item.package_weight ? Number(item.package_weight) : null;
+        
+        // Determine if it's weight or pieces
+        const hasDecimals = quantity !== Math.floor(quantity);
+        if (hasDecimals || packageWeight) {
+          // It's weight
+          totalWeight += packageWeight ? quantity * packageWeight : quantity;
+        } else {
+          totalPieces += quantity;
+        }
+      }
+    });
+  });
+
+  // Return combined (prefer weight if available, otherwise pieces)
+  return totalWeight > 0 ? totalWeight : totalPieces;
+}
+
+interface UseInventoryProductsOptions {
+  invoices?: InvoiceEntry[];
+  aliases?: ProductAlias[];
+}
+
+export function useInventoryProducts(userId: string | undefined, options: UseInventoryProductsOptions = {}) {
+  const { invoices = [], aliases = [] } = options;
+  const [products, setProducts] = useState<InventoryProduct[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchProducts = useCallback(async () => {
@@ -49,7 +101,7 @@ export function useInventoryProducts(userId: string | undefined) {
 
       if (error) throw error;
 
-      const productsWithStatus: InventoryProductWithStatus[] = (data || []).map((item) => ({
+      const productsData: InventoryProduct[] = (data || []).map((item) => ({
         id: item.id,
         product_name: item.product_name,
         unit: item.unit as 'kg' | 'szt' | 'l',
@@ -58,14 +110,9 @@ export function useInventoryProducts(userId: string | undefined) {
         red_threshold: Number(item.red_threshold),
         created_at: new Date(item.created_at),
         updated_at: new Date(item.updated_at),
-        status: getInventoryStatus(
-          Number(item.current_stock),
-          Number(item.yellow_threshold),
-          Number(item.red_threshold)
-        ),
       }));
 
-      setProducts(productsWithStatus);
+      setProducts(productsData);
     } catch (error) {
       console.error('Error fetching inventory products:', error);
       toast.error('Błąd podczas pobierania produktów magazynowych');
@@ -77,6 +124,33 @@ export function useInventoryProducts(userId: string | undefined) {
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  // Calculate products with status including invoice-based stock
+  const productsWithStatus = useMemo((): InventoryProductWithStatus[] => {
+    return products.map((product) => {
+      // Calculate stock from invoices (considering aliases)
+      const calculatedStock = calculateStockFromInvoices(
+        product.id,
+        product.product_name,
+        invoices,
+        aliases
+      );
+
+      // Use calculated stock if available, otherwise use current_stock from DB
+      const effectiveStock = calculatedStock > 0 ? calculatedStock : product.current_stock;
+
+      return {
+        ...product,
+        calculated_stock: calculatedStock,
+        current_stock: effectiveStock,
+        status: getInventoryStatus(
+          effectiveStock,
+          product.yellow_threshold,
+          product.red_threshold
+        ),
+      };
+    });
+  }, [products, invoices, aliases]);
 
   const addProduct = useCallback(
     async (product: Omit<InventoryProduct, 'id' | 'created_at' | 'updated_at'>) => {
@@ -98,7 +172,7 @@ export function useInventoryProducts(userId: string | undefined) {
 
         if (error) throw error;
 
-        const newProduct: InventoryProductWithStatus = {
+        const newProduct: InventoryProduct = {
           id: data.id,
           product_name: data.product_name,
           unit: data.unit as 'kg' | 'szt' | 'l',
@@ -107,11 +181,6 @@ export function useInventoryProducts(userId: string | undefined) {
           red_threshold: Number(data.red_threshold),
           created_at: new Date(data.created_at),
           updated_at: new Date(data.updated_at),
-          status: getInventoryStatus(
-            Number(data.current_stock),
-            Number(data.yellow_threshold),
-            Number(data.red_threshold)
-          ),
         };
 
         setProducts((prev) => [...prev, newProduct].sort((a, b) => 
@@ -144,7 +213,7 @@ export function useInventoryProducts(userId: string | undefined) {
 
         if (error) throw error;
 
-        const updatedProduct: InventoryProductWithStatus = {
+        const updatedProduct: InventoryProduct = {
           id: data.id,
           product_name: data.product_name,
           unit: data.unit as 'kg' | 'szt' | 'l',
@@ -153,11 +222,6 @@ export function useInventoryProducts(userId: string | undefined) {
           red_threshold: Number(data.red_threshold),
           created_at: new Date(data.created_at),
           updated_at: new Date(data.updated_at),
-          status: getInventoryStatus(
-            Number(data.current_stock),
-            Number(data.yellow_threshold),
-            Number(data.red_threshold)
-          ),
         };
 
         setProducts((prev) =>
@@ -193,7 +257,7 @@ export function useInventoryProducts(userId: string | undefined) {
   }, []);
 
   // Get only products with alerts (red or yellow status)
-  const alertProducts = products
+  const alertProducts = productsWithStatus
     .filter((p) => p.status !== 'ok')
     .sort((a, b) => {
       // Sort by status priority: red first, then yellow
@@ -202,11 +266,11 @@ export function useInventoryProducts(userId: string | undefined) {
       return a.product_name.localeCompare(b.product_name);
     });
 
-  const hasRedAlert = products.some((p) => p.status === 'red');
-  const hasYellowAlert = products.some((p) => p.status === 'yellow');
+  const hasRedAlert = productsWithStatus.some((p) => p.status === 'red');
+  const hasYellowAlert = productsWithStatus.some((p) => p.status === 'yellow');
 
   return {
-    products,
+    products: productsWithStatus,
     alertProducts,
     loading,
     addProduct,
