@@ -8,11 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Unlink } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
-import { ManageAliasesDialog } from './ManageAliasesDialog';
 import { toast } from 'sonner';
 
 interface AggregatedInvoiceProduct {
@@ -102,8 +101,7 @@ export function InventoryProductManager({
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
-  const [manageAliasesOpen, setManageAliasesOpen] = useState(false);
-  const [aliasesToManage, setAliasesToManage] = useState<{ productName: string; aliases: ProductAlias[] }>({ productName: '', aliases: [] });
+  // Form state
   // Form state
   const [formData, setFormData] = useState({
     product_name: '',
@@ -498,16 +496,6 @@ export function InventoryProductManager({
     }
   };
 
-  const handleManageAliases = (product: CombinedProduct) => {
-    if (!product.inventory_id) return;
-    
-    const productAliases = aliases.filter(a => a.base_product_id === product.inventory_id);
-    setAliasesToManage({
-      productName: product.product_name,
-      aliases: productAliases,
-    });
-    setManageAliasesOpen(true);
-  };
 
   return (
     <div className="space-y-6">
@@ -633,22 +621,6 @@ export function InventoryProductManager({
                         <div className="flex gap-1">
                           {product.inventory_id ? (
                             <>
-                              {product.merged_names.length > 0 && (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => handleManageAliases(product)}
-                                      >
-                                        <Unlink className="w-4 h-4 text-orange-500" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>Zarządzaj połączeniami ({product.merged_names.length})</TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              )}
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -729,16 +701,6 @@ export function InventoryProductManager({
               </DialogFooter>
             </DialogContent>
           </Dialog>
-
-
-          {/* Manage Aliases Dialog */}
-          <ManageAliasesDialog
-            open={manageAliasesOpen}
-            onOpenChange={setManageAliasesOpen}
-            productName={aliasesToManage.productName}
-            aliases={aliasesToManage.aliases}
-            onDeleteAlias={onDeleteAlias}
-          />
         </CardContent>
       </Card>
     </div>
