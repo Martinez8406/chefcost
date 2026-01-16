@@ -23,7 +23,7 @@ import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/inv
 import { useAuth } from '@/hooks/useAuth';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
-import { useInventoryProducts } from '@/hooks/useInventoryProducts';
+import { useBaseProducts } from '@/hooks/useBaseProducts';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
 const Index = () => {
   const navigate = useNavigate();
@@ -53,14 +53,20 @@ const Index = () => {
   } = useStaffUsages(user?.id);
   const {
     products: inventoryProducts,
+    aliases: inventoryAliases,
     alertProducts: inventoryAlertProducts,
     loading: inventoryLoading,
-    addProduct: addInventoryProduct,
-    updateProduct: updateInventoryProduct,
-    deleteProduct: deleteInventoryProduct,
+    addBaseProduct: addInventoryProduct,
+    updateBaseProduct: updateInventoryProduct,
+    deleteBaseProduct: deleteInventoryProduct,
+    addAlias,
+    deleteAlias,
+    updateAlias,
+    isInvoiceNameMapped,
+    findBaseProductByInvoiceName,
     hasRedAlert: hasInventoryRedAlert,
     hasYellowAlert: hasInventoryYellowAlert
-  } = useInventoryProducts(user?.id);
+  } = useBaseProducts(user?.id);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -397,7 +403,20 @@ const Index = () => {
 
             <TabsContent value="inventory" className="mt-6">
               <div className="max-w-3xl mx-auto">
-                <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} />
+                <InventoryProductManager 
+                  products={inventoryProducts} 
+                  aliases={inventoryAliases}
+                  loading={inventoryLoading} 
+                  invoices={invoices} 
+                  onAdd={addInventoryProduct} 
+                  onUpdate={updateInventoryProduct} 
+                  onDelete={deleteInventoryProduct}
+                  onAddAlias={addAlias}
+                  onDeleteAlias={deleteAlias}
+                  onUpdateAlias={updateAlias}
+                  isInvoiceNameMapped={isInvoiceNameMapped}
+                  findBaseProductByInvoiceName={findBaseProductByInvoiceName}
+                />
               </div>
             </TabsContent>
           </Tabs>

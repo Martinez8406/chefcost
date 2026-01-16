@@ -14,7 +14,7 @@ export type Database = {
   }
   public: {
     Tables: {
-      inventory_products: {
+      base_products: {
         Row: {
           created_at: string
           current_stock: number
@@ -89,6 +89,47 @@ export type Database = {
         }
         Relationships: []
       }
+      product_aliases: {
+        Row: {
+          base_product_id: string
+          created_at: string
+          id: string
+          invoice_name: string
+          normalized_name: string
+          supplier_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_product_id: string
+          created_at?: string
+          id?: string
+          invoice_name: string
+          normalized_name: string
+          supplier_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_product_id?: string
+          created_at?: string
+          id?: string
+          invoice_name?: string
+          normalized_name?: string
+          supplier_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_aliases_base_product_id_fkey"
+            columns: ["base_product_id"]
+            isOneToOne: false
+            referencedRelation: "base_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_usages: {
         Row: {
           cost_purpose: string | null
@@ -139,7 +180,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      normalize_product_name: { Args: { name: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

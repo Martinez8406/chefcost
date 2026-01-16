@@ -2,10 +2,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Package, Info, AlertCircle } from 'lucide-react';
-import { InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
+import { BaseProductWithStatus } from '@/hooks/useBaseProducts';
 
 interface InventoryAlertsProps {
-  alertProducts: InventoryProductWithStatus[];
+  alertProducts: BaseProductWithStatus[];
   loading?: boolean;
 }
 
@@ -65,7 +65,7 @@ export function InventoryAlerts({ alertProducts, loading }: InventoryAlertsProps
 }
 
 interface InventoryAlertCardProps {
-  product: InventoryProductWithStatus;
+  product: BaseProductWithStatus;
 }
 
 function InventoryAlertCard({ product }: InventoryAlertCardProps) {
