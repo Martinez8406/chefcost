@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
 import { useInventoryProducts } from '@/hooks/useInventoryProducts';
+import { useProductAliases } from '@/hooks/useProductAliases';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
 const Index = () => {
   const navigate = useNavigate();
@@ -61,6 +62,11 @@ const Index = () => {
     hasRedAlert: hasInventoryRedAlert,
     hasYellowAlert: hasInventoryYellowAlert
   } = useInventoryProducts(user?.id);
+  const {
+    aliases: productAliases,
+    addAlias: addProductAlias,
+    deleteAlias: deleteProductAlias
+  } = useProductAliases(user?.id);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -397,7 +403,7 @@ const Index = () => {
 
             <TabsContent value="inventory" className="mt-6">
               <div className="max-w-3xl mx-auto">
-                <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} />
+                <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} aliases={productAliases} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} onAddAlias={addProductAlias} onDeleteAlias={deleteProductAlias} />
               </div>
             </TabsContent>
           </Tabs>
