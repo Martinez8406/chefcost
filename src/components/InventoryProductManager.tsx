@@ -380,17 +380,30 @@ export function InventoryProductManager({
     );
   }, [combinedProducts, invoiceSearchQuery]);
 
-  // Calculate total quantity for filtered products (weight and pieces separately)
+  // Calculate total quantity for filtered products (weight and pieces separately), including current_stock
   const totalFilteredQuantity = useMemo(() => {
     let totalWeightKg = 0;
     let totalPieces = 0;
     
     filteredProducts.forEach(p => {
+      const manualStock = p.current_stock ?? 0;
+      const productUnit = p.unit || 'szt';
+      
+      // Add invoice quantities
       if (p.total_weight_kg !== null) {
         totalWeightKg += p.total_weight_kg;
       }
       if (p.total_pieces !== null) {
         totalPieces += p.total_pieces;
+      }
+      
+      // Add manual stock to appropriate field
+      if (manualStock > 0) {
+        if (productUnit === 'kg' || productUnit === 'l') {
+          totalWeightKg += manualStock;
+        } else if (productUnit === 'szt') {
+          totalPieces += manualStock;
+        }
       }
     });
     
@@ -634,20 +647,37 @@ export function InventoryProductManager({
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        {/* Show both weight and pieces if available */}
-                        {product.total_weight_kg !== null && product.total_pieces !== null ? (
-                          <span>
-                            {product.total_weight_kg.toFixed(2)} kg / {Math.round(product.total_pieces)} szt
-                          </span>
-                        ) : product.total_weight_kg !== null ? (
-                          <span>{product.total_weight_kg.toFixed(2)} kg</span>
-                        ) : product.total_pieces !== null ? (
-                          <span>{Math.round(product.total_pieces)} szt</span>
-                        ) : product.invoice_count > 0 ? (
-                          <span>{product.total_quantity.toFixed(2)} {product.unit}</span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
+                        {/* Show both weight and pieces if available, including manual current_stock */}
+                        {(() => {
+                          const manualStock = product.current_stock ?? 0;
+                          const productUnit = product.unit || 'szt';
+                          
+                          // Add manual stock to the appropriate field
+                          let displayWeightKg = product.total_weight_kg;
+                          let displayPieces = product.total_pieces;
+                          
+                          if (manualStock > 0) {
+                            if (productUnit === 'kg' || productUnit === 'l') {
+                              displayWeightKg = (displayWeightKg || 0) + manualStock;
+                            } else if (productUnit === 'szt') {
+                              displayPieces = (displayPieces || 0) + manualStock;
+                            }
+                          }
+                          
+                          if (displayWeightKg !== null && displayPieces !== null) {
+                            return <span>{displayWeightKg.toFixed(2)} kg / {Math.round(displayPieces)} szt</span>;
+                          } else if (displayWeightKg !== null) {
+                            return <span>{displayWeightKg.toFixed(2)} kg</span>;
+                          } else if (displayPieces !== null) {
+                            return <span>{Math.round(displayPieces)} szt</span>;
+                          } else if (product.invoice_count > 0) {
+                            return <span>{product.total_quantity.toFixed(2)} {productUnit}</span>;
+                          } else if (manualStock > 0) {
+                            return <span>{manualStock} {productUnit}</span>;
+                          } else {
+                            return <span className="text-muted-foreground">—</span>;
+                          }
+                        })()}
                       </TableCell>
                       <TableCell>
                         {product.status === 'none' ? (
