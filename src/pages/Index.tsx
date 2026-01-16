@@ -11,16 +11,21 @@ import { StaffUsageInput } from '@/components/StaffUsageInput';
 import { StaffUsageList } from '@/components/StaffUsageList';
 import { MonthPicker } from '@/components/MonthPicker';
 import { PriceAlerts } from '@/components/PriceAlerts';
+import { InventoryAlerts } from '@/components/InventoryAlerts';
+import { InventoryProductManager } from '@/components/InventoryProductManager';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle } from 'lucide-react';
+import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle, Package } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
 import { useAuth } from '@/hooks/useAuth';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
+import { useInventoryProducts } from '@/hooks/useInventoryProducts';
+import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
+
 const Index = () => {
   const navigate = useNavigate();
   const {
@@ -47,6 +52,18 @@ const Index = () => {
     addStaffUsage,
     deleteStaffUsage
   } = useStaffUsages(user?.id);
+  
+  const {
+    products: inventoryProducts,
+    alertProducts: inventoryAlertProducts,
+    loading: inventoryLoading,
+    addProduct: addInventoryProduct,
+    updateProduct: updateInventoryProduct,
+    deleteProduct: deleteInventoryProduct,
+    hasRedAlert: hasInventoryRedAlert,
+    hasYellowAlert: hasInventoryYellowAlert,
+  } = useInventoryProducts(user?.id);
+
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -56,6 +73,21 @@ const Index = () => {
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('invoices');
+
+  // Calculate price alert status for tab highlighting
+  const priceAlertResult = useMemo(() => {
+    return analyzePriceChanges(invoices, selectedMonth, 5, 3);
+  }, [invoices, selectedMonth]);
+
+  // Check if any price alert is a significant increase (red) or decrease (yellow/green)
+  const hasPriceRedAlert = priceAlertResult.alerts.some(a => a.percentage_change > 0);
+
+  // Determine tab alert status
+  const alertTabStatus = useMemo(() => {
+    if (hasInventoryRedAlert || hasPriceRedAlert) return 'red';
+    if (hasInventoryYellowAlert) return 'yellow';
+    return 'none';
+  }, [hasInventoryRedAlert, hasInventoryYellowAlert, hasPriceRedAlert]);
 
   // Filter invoices by selected month
   const filteredInvoices = useMemo(() => {
@@ -187,7 +219,19 @@ const Index = () => {
   if (!user) {
     return null;
   }
-  const isDataLoading = invoicesLoading || staffLoading;
+  const isDataLoading = invoicesLoading || staffLoading || inventoryLoading;
+  
+  // Alert tab styling based on priority
+  const getAlertTabClassName = () => {
+    const baseClass = "gap-2";
+    if (alertTabStatus === 'red') {
+      return `${baseClass} data-[state=inactive]:text-red-600 data-[state=inactive]:bg-red-50 dark:data-[state=inactive]:bg-red-950/30`;
+    }
+    if (alertTabStatus === 'yellow') {
+      return `${baseClass} data-[state=inactive]:text-amber-600 data-[state=inactive]:bg-amber-50 dark:data-[state=inactive]:bg-amber-950/30`;
+    }
+    return baseClass;
+  };
   return <div className="min-h-screen bg-background gradient-subtle">
       <Header />
       
@@ -226,9 +270,12 @@ const Index = () => {
                 <PieChart className="w-4 h-4" />
                 Food Cost
               </TabsTrigger>
-              <TabsTrigger value="alerts" className="gap-2">
-                <AlertTriangle className="w-4 h-4" />
+              <TabsTrigger value="alerts" className={getAlertTabClassName()}>
+                <AlertTriangle className={`w-4 h-4 ${alertTabStatus === 'red' ? 'text-red-600' : alertTabStatus === 'yellow' ? 'text-amber-500' : ''}`} />
                 Alerty
+                {alertTabStatus !== 'none' && (
+                  <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />
+                )}
               </TabsTrigger>
             </TabsList>
 
@@ -343,8 +390,16 @@ const Index = () => {
             </TabsContent>
 
             <TabsContent value="alerts" className="mt-6">
-              <div className="max-w-2xl mx-auto">
+              <div className="max-w-2xl mx-auto space-y-6">
                 <PriceAlerts invoices={invoices} selectedMonth={selectedMonth} />
+                <InventoryAlerts alertProducts={inventoryAlertProducts} loading={inventoryLoading} />
+                <InventoryProductManager
+                  products={inventoryProducts}
+                  loading={inventoryLoading}
+                  onAdd={addInventoryProduct}
+                  onUpdate={updateInventoryProduct}
+                  onDelete={deleteInventoryProduct}
+                />
               </div>
             </TabsContent>
           </Tabs>

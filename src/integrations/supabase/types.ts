@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      inventory_products: {
+        Row: {
+          created_at: string
+          current_stock: number
+          id: string
+          product_name: string
+          red_threshold: number
+          unit: string
+          updated_at: string
+          user_id: string
+          yellow_threshold: number
+        }
+        Insert: {
+          created_at?: string
+          current_stock?: number
+          id?: string
+          product_name: string
+          red_threshold: number
+          unit: string
+          updated_at?: string
+          user_id: string
+          yellow_threshold: number
+        }
+        Update: {
+          created_at?: string
+          current_stock?: number
+          id?: string
+          product_name?: string
+          red_threshold?: number
+          unit?: string
+          updated_at?: string
+          user_id?: string
+          yellow_threshold?: number
+        }
+        Relationships: []
+      }
       invoices: {
         Row: {
           created_at: string
