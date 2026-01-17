@@ -1,15 +1,27 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Package, Info, AlertCircle } from 'lucide-react';
+import { Package, Info, AlertCircle, Layers } from 'lucide-react';
 import { InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
+
+interface GroupAlert {
+  id: string;
+  name: string;
+  unit: string;
+  total_stock: number;
+  yellow_threshold: number;
+  red_threshold: number;
+  status: 'red' | 'yellow' | 'ok';
+  product_count: number;
+}
 
 interface InventoryAlertsProps {
   alertProducts: InventoryProductWithStatus[];
+  groupAlerts?: GroupAlert[];
   loading?: boolean;
 }
 
-export function InventoryAlerts({ alertProducts, loading }: InventoryAlertsProps) {
+export function InventoryAlerts({ alertProducts, groupAlerts = [], loading }: InventoryAlertsProps) {
   if (loading) {
     return (
       <Card className="shadow-elevated">
@@ -26,6 +38,8 @@ export function InventoryAlerts({ alertProducts, loading }: InventoryAlertsProps
     );
   }
 
+  const hasAlerts = alertProducts.length > 0 || groupAlerts.length > 0;
+
   return (
     <Card className="shadow-elevated">
       <CardHeader>
@@ -34,20 +48,23 @@ export function InventoryAlerts({ alertProducts, loading }: InventoryAlertsProps
           Alerty magazynowe
         </CardTitle>
         <CardDescription>
-          Produkty z niskim stanem magazynowym
+          Produkty i grupy z niskim stanem magazynowym
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {alertProducts.length === 0 ? (
+        {!hasAlerts ? (
           <Alert>
             <Info className="w-4 h-4" />
             <AlertTitle>Brak alertów</AlertTitle>
             <AlertDescription>
-              Wszystkie produkty mają wystarczający stan magazynowy.
+              Wszystkie produkty i grupy mają wystarczający stan magazynowy.
             </AlertDescription>
           </Alert>
         ) : (
           <div className="space-y-3">
+            {groupAlerts.map((group) => (
+              <GroupAlertCard key={group.id} group={group} />
+            ))}
             {alertProducts.map((product) => (
               <InventoryAlertCard key={product.id} product={product} />
             ))}
@@ -64,19 +81,38 @@ export function InventoryAlerts({ alertProducts, loading }: InventoryAlertsProps
   );
 }
 
-interface InventoryAlertCardProps {
-  product: InventoryProductWithStatus;
+function GroupAlertCard({ group }: { group: GroupAlert }) {
+  const isRed = group.status === 'red';
+  const bgClass = isRed 
+    ? 'bg-red-50 border-red-200 dark:bg-red-950/30 dark:border-red-800' 
+    : 'bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800';
+
+  return (
+    <div className={`rounded-lg border p-4 ${bgClass}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1 flex-1">
+          <div className="flex items-center gap-2">
+            <Layers className={`w-4 h-4 ${isRed ? 'text-red-600' : 'text-amber-600'}`} />
+            <span className="font-semibold text-foreground">{group.name}</span>
+            <Badge variant="outline" className="text-xs">Grupa</Badge>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            Suma: {group.total_stock.toFixed(2)} {group.unit} ({group.product_count} prod.)
+          </div>
+        </div>
+        <Badge variant={isRed ? 'destructive' : 'secondary'} className={isRed ? '' : 'bg-amber-500 text-white'}>
+          {isRed ? 'Krytyczny' : 'Niski stan'}
+        </Badge>
+      </div>
+    </div>
+  );
 }
 
-function InventoryAlertCard({ product }: InventoryAlertCardProps) {
+function InventoryAlertCard({ product }: { product: InventoryProductWithStatus }) {
   const isRed = product.status === 'red';
   const bgClass = isRed 
     ? 'bg-red-50 border-red-200 dark:bg-red-950/30 dark:border-red-800' 
     : 'bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800';
-  const badgeVariant = isRed ? 'destructive' : 'secondary';
-  const badgeClass = isRed 
-    ? '' 
-    : 'bg-amber-500 text-white hover:bg-amber-600';
 
   return (
     <div className={`rounded-lg border p-4 ${bgClass}`}>
@@ -84,21 +120,13 @@ function InventoryAlertCard({ product }: InventoryAlertCardProps) {
         <div className="space-y-1 flex-1">
           <div className="flex items-center gap-2">
             <AlertCircle className={`w-4 h-4 ${isRed ? 'text-red-600' : 'text-amber-600'}`} />
-            <span className="font-semibold text-foreground">
-              {product.product_name}
-            </span>
+            <span className="font-semibold text-foreground">{product.product_name}</span>
           </div>
           <div className="text-sm text-muted-foreground">
-            <span className="font-medium">
-              Aktualny stan: {product.calculated_stock ?? product.current_stock} {product.unit}
-            </span>
-          </div>
-          <div className="text-xs text-muted-foreground">
-            Progi: Żółty: {product.yellow_threshold} {product.unit} | 
-            Czerwony: {product.red_threshold} {product.unit}
+            Stan: {product.calculated_stock ?? product.current_stock} {product.unit}
           </div>
         </div>
-        <Badge variant={badgeVariant} className={badgeClass}>
+        <Badge variant={isRed ? 'destructive' : 'secondary'} className={isRed ? '' : 'bg-amber-500 text-white'}>
           {isRed ? 'Krytyczny' : 'Niski stan'}
         </Badge>
       </div>

@@ -407,6 +407,7 @@ export function InventoryProductManager({
       current_stock: parseFloat(formData.current_stock),
       yellow_threshold: parseFloat(formData.yellow_threshold),
       red_threshold: parseFloat(formData.red_threshold),
+      stock_group_id: null,
     });
 
     resetForm();
