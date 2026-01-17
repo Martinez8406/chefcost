@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Loader2, Receipt } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
+import logo from '@/assets/logo.png';
 
 const authSchema = z.object({
   email: z.string().email('Nieprawidłowy adres email'),
@@ -130,13 +131,10 @@ const Auth = () => {
       <Card className="w-full max-w-md shadow-elevated">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <Receipt className="h-8 w-8 text-primary" />
-            </div>
+            <img src={logo} alt="ChefCost" className="h-20 w-auto" />
           </div>
-          <CardTitle className="text-2xl">Food Cost Calculator</CardTitle>
           <CardDescription>
-            Zaloguj się lub utwórz konto, aby zarządzać fakturami
+            Zaloguj się lub utwórz konto, aby zarządzać kosztami
           </CardDescription>
         </CardHeader>
         <CardContent>
