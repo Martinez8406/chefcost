@@ -26,10 +26,7 @@ export const Header = () => {
       <div className="container max-w-5xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div>
-              <h1 className="font-semibold text-lg text-foreground">ChefCost</h1>
-              <p className="text-sm text-muted-foreground">Zarządzanie kosztami gastronomii</p>
-            </div>
+            <img src={logo} alt="ChefCost" className="h-10 sm:h-12 w-auto" />
           </div>
           
           {user && (
