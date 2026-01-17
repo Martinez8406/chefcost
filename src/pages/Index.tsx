@@ -279,7 +279,7 @@ const Index = () => {
         <div className="space-y-8">
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
-            <img src={logo} alt="ChefCost" className="h-16 sm:h-20 w-auto mx-auto mb-4" />
+            <img src={logo} alt="ChefCost" className="h-20 sm:h-[6.5rem] w-auto mx-auto mb-4" />
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
               Oblicz Food Cost za dany miesiąc.
