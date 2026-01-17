@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,16 +73,49 @@ const Auth = () => {
     if (!validateForm()) return;
     
     setIsSubmitting(true);
+    
+    // Check if email is in whitelist
+    const { data: allowedEmail, error: checkError } = await supabase
+      .from('allowed_emails')
+      .select('id, used_at')
+      .eq('email', email.toLowerCase().trim())
+      .maybeSingle();
+    
+    if (checkError) {
+      setIsSubmitting(false);
+      toast.error('Błąd sprawdzania uprawnień');
+      return;
+    }
+    
+    if (!allowedEmail) {
+      setIsSubmitting(false);
+      toast.error('Ten adres email nie ma uprawnień do rejestracji. Skontaktuj się z administratorem.');
+      return;
+    }
+    
+    if (allowedEmail.used_at) {
+      setIsSubmitting(false);
+      toast.error('To zaproszenie zostało już wykorzystane. Użyj opcji logowania.');
+      return;
+    }
+    
     const { error } = await signUp(email, password);
-    setIsSubmitting(false);
     
     if (error) {
+      setIsSubmitting(false);
       if (error.message.includes('User already registered')) {
         toast.error('Użytkownik z tym emailem już istnieje');
       } else {
         toast.error('Błąd rejestracji: ' + error.message);
       }
     } else {
+      // Mark email as used
+      await supabase
+        .from('allowed_emails')
+        .update({ used_at: new Date().toISOString() })
+        .eq('id', allowedEmail.id);
+      
+      setIsSubmitting(false);
       toast.success('Konto utworzone! Możesz się teraz zalogować.');
       navigate('/');
     }
