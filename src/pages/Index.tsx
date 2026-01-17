@@ -37,6 +37,11 @@ const Index = () => {
     loading: authLoading
   } = useAuth();
 
+  // Set page title
+  useEffect(() => {
+    document.title = 'ChefCosts – Panel';
+  }, []);
+
   // Redirect to auth if not logged in
   useEffect(() => {
     if (!authLoading && !user) {
