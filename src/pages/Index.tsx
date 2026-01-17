@@ -28,6 +28,8 @@ import { useInventoryProducts } from '@/hooks/useInventoryProducts';
 import { useProductAliases } from '@/hooks/useProductAliases';
 import { useStockGroups } from '@/hooks/useStockGroups';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
+import logo from '@/assets/logo.png';
+
 const Index = () => {
   const navigate = useNavigate();
   const {
@@ -277,7 +279,7 @@ const Index = () => {
         <div className="space-y-8">
           {/* Hero Section */}
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-3xl font-bold text-foreground mb-3">ChefCost </h2>
+            <img src={logo} alt="ChefCost" className="h-16 sm:h-20 w-auto mx-auto mb-4" />
             <p className="text-muted-foreground">
               Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
               Oblicz Food Cost za dany miesiąc.
