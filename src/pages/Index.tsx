@@ -78,6 +78,7 @@ const Index = () => {
     addGroup: addStockGroup,
     updateGroup: updateStockGroup,
     deleteGroup: deleteStockGroup,
+    clearAll: clearAllStockGroups,
   } = useStockGroups(user?.id);
   
   // Calculate group alerts
@@ -466,6 +467,7 @@ const Index = () => {
                   onUpdateGroup={updateStockGroup}
                   onDeleteGroup={deleteStockGroup}
                   onAssignProduct={assignProductToGroup}
+                  onClearAll={clearAllStockGroups}
                 />
               </div>
             </TabsContent>

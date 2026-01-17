@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Layers, Plus, Trash2, Edit2, ChevronDown, ChevronRight, Package } from 'lucide-react';
 import { StockGroup, StockGroupWithStatus } from '@/hooks/useStockGroups';
 import { InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
@@ -21,6 +22,7 @@ interface StockGroupManagerProps {
   onUpdateGroup: (id: string, updates: Partial<Omit<StockGroup, 'id' | 'created_at' | 'updated_at'>>) => Promise<StockGroup | null>;
   onDeleteGroup: (id: string) => Promise<void>;
   onAssignProduct: (productId: string, groupId: string | null) => Promise<any>;
+  onClearAll?: () => Promise<void>;
 }
 
 const UNITS: Array<{ value: 'kg' | 'szt' | 'l'; label: string }> = [
@@ -37,6 +39,7 @@ export function StockGroupManager({
   onUpdateGroup,
   onDeleteGroup,
   onAssignProduct,
+  onClearAll,
 }: StockGroupManagerProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<StockGroup | null>(null);
@@ -230,10 +233,36 @@ export function StockGroupManager({
           <Layers className="h-5 w-5 text-primary" />
           <h2 className="text-lg font-semibold">Grupy magazynowe</h2>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
-          <Plus className="h-4 w-4 mr-1" />
-          Nowa grupa
-        </Button>
+        <div className="flex gap-2">
+          {onClearAll && groups.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  Wyczyść wszystko
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Usunąć wszystkie grupy?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Ta operacja usunie wszystkie grupy magazynowe. Produkty nie zostaną usunięte, ale stracą przypisanie do grup.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Anuluj</AlertDialogCancel>
+                  <AlertDialogAction onClick={onClearAll} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Usuń wszystko
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
+            <Plus className="h-4 w-4 mr-1" />
+            Nowa grupa
+          </Button>
+        </div>
       </div>
 
       {/* Groups list */}

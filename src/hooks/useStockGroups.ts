@@ -152,12 +152,41 @@ export function useStockGroups(userId: string | undefined) {
     }
   }, []);
 
+  const clearAll = useCallback(async () => {
+    if (!userId) return;
+
+    try {
+      // First, unassign all products from groups
+      const { error: productsError } = await supabase
+        .from('base_products')
+        .update({ stock_group_id: null })
+        .eq('user_id', userId);
+
+      if (productsError) throw productsError;
+
+      // Then delete all stock groups
+      const { error: groupsError } = await supabase
+        .from('stock_groups')
+        .delete()
+        .eq('user_id', userId);
+
+      if (groupsError) throw groupsError;
+
+      setGroups([]);
+      toast.success('Wszystkie grupy zostały usunięte');
+    } catch (error) {
+      console.error('Error clearing stock groups:', error);
+      toast.error('Błąd podczas czyszczenia grup');
+    }
+  }, [userId]);
+
   return {
     groups,
     loading,
     addGroup,
     updateGroup,
     deleteGroup,
+    clearAll,
     refetch: fetchGroups,
   };
 }
