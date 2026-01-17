@@ -74,12 +74,9 @@ const Auth = () => {
     
     setIsSubmitting(true);
     
-    // Check if email is in whitelist
-    const { data: allowedEmail, error: checkError } = await supabase
-      .from('allowed_emails')
-      .select('id, used_at')
-      .eq('email', email.toLowerCase().trim())
-      .maybeSingle();
+    // Check if email is in whitelist using secure RPC function
+    const { data: checkResult, error: checkError } = await supabase
+      .rpc('check_email_allowed', { check_email: email });
     
     if (checkError) {
       setIsSubmitting(false);
@@ -87,13 +84,15 @@ const Auth = () => {
       return;
     }
     
-    if (!allowedEmail) {
+    const result = checkResult?.[0];
+    
+    if (!result?.is_allowed) {
       setIsSubmitting(false);
       toast.error('Ten adres email nie ma uprawnień do rejestracji. Skontaktuj się z administratorem.');
       return;
     }
     
-    if (allowedEmail.used_at) {
+    if (result?.is_used) {
       setIsSubmitting(false);
       toast.error('To zaproszenie zostało już wykorzystane. Użyj opcji logowania.');
       return;
@@ -109,11 +108,8 @@ const Auth = () => {
         toast.error('Błąd rejestracji: ' + error.message);
       }
     } else {
-      // Mark email as used
-      await supabase
-        .from('allowed_emails')
-        .update({ used_at: new Date().toISOString() })
-        .eq('id', allowedEmail.id);
+      // Mark email as used via secure RPC function
+      await supabase.rpc('mark_email_used', { used_email: email });
       
       setIsSubmitting(false);
       toast.success('Konto utworzone! Możesz się teraz zalogować.');
