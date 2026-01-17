@@ -131,7 +131,7 @@ const Auth = () => {
       <Card className="w-full max-w-md shadow-elevated">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <img src={logo} alt="ChefCost" className="h-[6.5rem] w-auto" />
+            <img src={logo} alt="ChefCost" className="h-[7.8rem] w-auto" />
           </div>
           <CardDescription>
             Zaloguj się lub utwórz konto, aby zarządzać kosztami
