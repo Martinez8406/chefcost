@@ -269,6 +269,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_email_allowed: {
+        Args: { check_email: string }
+        Returns: {
+          is_allowed: boolean
+          is_used: boolean
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -276,6 +283,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      mark_email_used: { Args: { used_email: string }; Returns: undefined }
       normalize_product_name: { Args: { name: string }; Returns: string }
     }
     Enums: {
