@@ -181,14 +181,6 @@ export function InventoryProductManager({
     );
   }, [invoices]);
 
-  // Build alias lookup: normalized invoice name -> base product id
-  const aliasLookup = useMemo(() => {
-    const lookup = new Map<string, string>();
-    aliases.forEach(alias => {
-      lookup.set(alias.normalized_name, alias.base_product_id);
-    });
-    return lookup;
-  }, [aliases]);
 
   // Get inventory product name by id
   const inventoryProductNames = useMemo(() => {
@@ -202,47 +194,56 @@ export function InventoryProductManager({
   // Combine invoice products with inventory data, respecting aliases
   const combinedProducts = useMemo(() => {
     const combined: CombinedProduct[] = [];
-    const addedNames = new Set<string>();
-    const aliasedProducts = new Set<string>(); // Products that are aliases (merged into another)
-
-    // First pass: identify which products are aliases
-    aggregatedInvoiceProducts.forEach(invoiceProduct => {
-      const normalizedName = invoiceProduct.base_product.toLowerCase().trim();
-      const baseProductId = aliasLookup.get(normalizedName);
-      if (baseProductId) {
-        aliasedProducts.add(normalizedName);
-      }
+    const addedInventoryIds = new Set<string>();
+    const addedInvoiceNames = new Set<string>();
+    
+    // Build a map: base_product_id -> list of normalized invoice names (aliases)
+    const baseProductAliasMap = new Map<string, string[]>();
+    aliases.forEach(alias => {
+      const existing = baseProductAliasMap.get(alias.base_product_id) || [];
+      existing.push(alias.normalized_name);
+      baseProductAliasMap.set(alias.base_product_id, existing);
+    });
+    
+    // Set of all aliased invoice product names (these will be merged into base products)
+    const aliasedInvoiceNames = new Set<string>();
+    aliases.forEach(alias => {
+      aliasedInvoiceNames.add(alias.normalized_name);
     });
 
-    // Second pass: add all products from invoices with inventory match
-    aggregatedInvoiceProducts.forEach(invoiceProduct => {
-      const normalizedName = invoiceProduct.base_product.toLowerCase().trim();
-      const baseProductId = aliasLookup.get(normalizedName);
+    // FIRST: Add all inventory products with their merged alias quantities
+    products.forEach(invProduct => {
+      const normalizedInventoryName = invProduct.product_name.toLowerCase().trim();
+      const productAliasNames = baseProductAliasMap.get(invProduct.id) || [];
       
-      // Skip if this product is an alias - it will be merged into its base product
-      if (baseProductId) {
-        return;
-      }
-
-      const inventoryMatch = products.find(p => 
-        p.product_name.toLowerCase().trim() === normalizedName
-      );
-
-      // Find aliases for this product (if it's in inventory)
-      const productAliases = inventoryMatch 
-        ? aliases.filter(a => a.base_product_id === inventoryMatch.id)
-        : [];
-      
-      // Calculate merged quantities from aliases
-      let mergedWeightKg = invoiceProduct.total_weight_kg;
-      let mergedPieces = invoiceProduct.total_pieces;
-      let mergedQuantity = invoiceProduct.total_quantity;
-      let mergedInvoiceCount = invoiceProduct.invoice_count;
+      // Start with quantities from invoice matching this inventory product's name
+      let mergedWeightKg: number | null = null;
+      let mergedPieces: number | null = null;
+      let mergedQuantity = 0;
+      let mergedInvoiceCount = 0;
       const mergedNames: string[] = [];
-
-      productAliases.forEach(alias => {
+      
+      // Find invoice product matching inventory name
+      const directMatch = aggregatedInvoiceProducts.find(
+        p => p.base_product.toLowerCase().trim() === normalizedInventoryName
+      );
+      
+      if (directMatch) {
+        if (directMatch.total_weight_kg !== null) {
+          mergedWeightKg = (mergedWeightKg || 0) + directMatch.total_weight_kg;
+        }
+        if (directMatch.total_pieces !== null) {
+          mergedPieces = (mergedPieces || 0) + directMatch.total_pieces;
+        }
+        mergedQuantity += directMatch.total_quantity;
+        mergedInvoiceCount += directMatch.invoice_count;
+        addedInvoiceNames.add(normalizedInventoryName);
+      }
+      
+      // Add quantities from all aliases
+      productAliasNames.forEach(aliasNormalizedName => {
         const aliasInvoiceProduct = aggregatedInvoiceProducts.find(
-          p => p.base_product.toLowerCase().trim() === alias.normalized_name
+          p => p.base_product.toLowerCase().trim() === aliasNormalizedName
         );
         if (aliasInvoiceProduct) {
           mergedNames.push(aliasInvoiceProduct.base_product);
@@ -254,79 +255,63 @@ export function InventoryProductManager({
           }
           mergedQuantity += aliasInvoiceProduct.total_quantity;
           mergedInvoiceCount += aliasInvoiceProduct.invoice_count;
+          addedInvoiceNames.add(aliasNormalizedName);
         }
       });
+      
+      combined.push({
+        key: invProduct.id,
+        product_name: invProduct.product_name,
+        total_weight_kg: mergedWeightKg,
+        total_pieces: mergedPieces,
+        total_quantity: mergedQuantity,
+        unit: invProduct.unit,
+        invoice_count: mergedInvoiceCount,
+        inventory_id: invProduct.id,
+        status: invProduct.status,
+        current_stock: invProduct.current_stock,
+        yellow_threshold: invProduct.yellow_threshold,
+        red_threshold: invProduct.red_threshold,
+        merged_names: mergedNames,
+        is_alias: false,
+      });
+      addedInventoryIds.add(invProduct.id);
+    });
+
+    // SECOND: Add invoice products that are not in inventory and not aliased to any inventory product
+    aggregatedInvoiceProducts.forEach(invoiceProduct => {
+      const normalizedName = invoiceProduct.base_product.toLowerCase().trim();
+      
+      // Skip if already added (matched to inventory or is an alias)
+      if (addedInvoiceNames.has(normalizedName)) {
+        return;
+      }
+      
+      // Skip if this is an alias of some inventory product
+      if (aliasedInvoiceNames.has(normalizedName)) {
+        return;
+      }
 
       combined.push({
         key: normalizedName,
         product_name: invoiceProduct.base_product,
-        total_weight_kg: mergedWeightKg,
-        total_pieces: mergedPieces,
-        total_quantity: mergedQuantity,
-        // Use inventory unit if product is in inventory, otherwise use invoice unit
-        unit: inventoryMatch?.unit || invoiceProduct.unit,
-        invoice_count: mergedInvoiceCount,
-        inventory_id: inventoryMatch?.id || null,
-        status: inventoryMatch?.status || 'none',
-        current_stock: inventoryMatch?.current_stock ?? null,
-        yellow_threshold: inventoryMatch?.yellow_threshold ?? null,
-        red_threshold: inventoryMatch?.red_threshold ?? null,
-        merged_names: mergedNames,
+        total_weight_kg: invoiceProduct.total_weight_kg,
+        total_pieces: invoiceProduct.total_pieces,
+        total_quantity: invoiceProduct.total_quantity,
+        unit: invoiceProduct.unit,
+        invoice_count: invoiceProduct.invoice_count,
+        inventory_id: null,
+        status: 'none',
+        current_stock: null,
+        yellow_threshold: null,
+        red_threshold: null,
+        merged_names: [],
         is_alias: false,
       });
-      addedNames.add(normalizedName);
-    });
-
-    // Add inventory products that don't have invoice data
-    products.forEach(invProduct => {
-      const normalizedName = invProduct.product_name.toLowerCase().trim();
-      if (!addedNames.has(normalizedName)) {
-        const productAliases = aliases.filter(a => a.base_product_id === invProduct.id);
-        const mergedNames = productAliases.map(a => a.invoice_name);
-
-        // Calculate merged quantities from aliases (for inventory-only products)
-        let mergedWeightKg: number | null = null;
-        let mergedPieces: number | null = null;
-        let mergedQuantity = 0;
-        let mergedInvoiceCount = 0;
-
-        productAliases.forEach(alias => {
-          const aliasInvoiceProduct = aggregatedInvoiceProducts.find(
-            p => p.base_product.toLowerCase().trim() === alias.normalized_name
-          );
-          if (aliasInvoiceProduct) {
-            if (aliasInvoiceProduct.total_weight_kg !== null) {
-              mergedWeightKg = (mergedWeightKg || 0) + aliasInvoiceProduct.total_weight_kg;
-            }
-            if (aliasInvoiceProduct.total_pieces !== null) {
-              mergedPieces = (mergedPieces || 0) + aliasInvoiceProduct.total_pieces;
-            }
-            mergedQuantity += aliasInvoiceProduct.total_quantity;
-            mergedInvoiceCount += aliasInvoiceProduct.invoice_count;
-          }
-        });
-
-        combined.push({
-          key: invProduct.id,
-          product_name: invProduct.product_name,
-          total_weight_kg: mergedWeightKg,
-          total_pieces: mergedPieces,
-          total_quantity: mergedQuantity,
-          unit: invProduct.unit,
-          invoice_count: mergedInvoiceCount,
-          inventory_id: invProduct.id,
-          status: invProduct.status,
-          current_stock: invProduct.current_stock,
-          yellow_threshold: invProduct.yellow_threshold,
-          red_threshold: invProduct.red_threshold,
-          merged_names: mergedNames,
-          is_alias: false,
-        });
-      }
     });
 
     return combined.sort((a, b) => a.product_name.localeCompare(b.product_name, 'pl'));
-  }, [aggregatedInvoiceProducts, products, aliases, aliasLookup]);
+  }, [aggregatedInvoiceProducts, products, aliases]);
 
   // Find similar products for merging (simple word-based matching)
 
