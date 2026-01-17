@@ -11,6 +11,7 @@ export interface InventoryProduct {
   current_stock: number;
   yellow_threshold: number;
   red_threshold: number;
+  stock_group_id: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -154,6 +155,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
         current_stock: Number(item.current_stock),
         yellow_threshold: Number(item.yellow_threshold),
         red_threshold: Number(item.red_threshold),
+        stock_group_id: item.stock_group_id || null,
         created_at: new Date(item.created_at),
         updated_at: new Date(item.updated_at),
       }));
@@ -227,6 +229,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
           current_stock: Number(data.current_stock),
           yellow_threshold: Number(data.yellow_threshold),
           red_threshold: Number(data.red_threshold),
+          stock_group_id: data.stock_group_id || null,
           created_at: new Date(data.created_at),
           updated_at: new Date(data.updated_at),
         };
@@ -268,6 +271,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
           current_stock: Number(data.current_stock),
           yellow_threshold: Number(data.yellow_threshold),
           red_threshold: Number(data.red_threshold),
+          stock_group_id: data.stock_group_id || null,
           created_at: new Date(data.created_at),
           updated_at: new Date(data.updated_at),
         };
@@ -304,6 +308,46 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
     }
   }, []);
 
+  // Assign product to a stock group
+  const assignToGroup = useCallback(
+    async (productId: string, groupId: string | null) => {
+      try {
+        const { data, error } = await supabase
+          .from('base_products')
+          .update({ stock_group_id: groupId })
+          .eq('id', productId)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        const updatedProduct: InventoryProduct = {
+          id: data.id,
+          product_name: data.product_name,
+          unit: data.unit as 'kg' | 'szt' | 'l',
+          current_stock: Number(data.current_stock),
+          yellow_threshold: Number(data.yellow_threshold),
+          red_threshold: Number(data.red_threshold),
+          stock_group_id: data.stock_group_id || null,
+          created_at: new Date(data.created_at),
+          updated_at: new Date(data.updated_at),
+        };
+
+        setProducts((prev) =>
+          prev.map((p) => (p.id === productId ? updatedProduct : p))
+        );
+
+        toast.success(groupId ? 'Produkt przypisany do grupy' : 'Produkt usunięty z grupy');
+        return updatedProduct;
+      } catch (error) {
+        console.error('Error assigning product to group:', error);
+        toast.error('Błąd podczas przypisywania produktu do grupy');
+        return null;
+      }
+    },
+    []
+  );
+
   // Get only products with alerts (red or yellow status)
   const alertProducts = productsWithStatus
     .filter((p) => p.status !== 'ok')
@@ -324,6 +368,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
     addProduct,
     updateProduct,
     deleteProduct,
+    assignToGroup,
     hasRedAlert,
     hasYellowAlert,
     refetch: fetchProducts,

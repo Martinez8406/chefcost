@@ -22,6 +22,7 @@ export type Database = {
           price_per_unit: number | null
           product_name: string
           red_threshold: number
+          stock_group_id: string | null
           unit: string
           updated_at: string
           user_id: string
@@ -34,6 +35,7 @@ export type Database = {
           price_per_unit?: number | null
           product_name: string
           red_threshold: number
+          stock_group_id?: string | null
           unit: string
           updated_at?: string
           user_id: string
@@ -46,12 +48,21 @@ export type Database = {
           price_per_unit?: number | null
           product_name?: string
           red_threshold?: number
+          stock_group_id?: string | null
           unit?: string
           updated_at?: string
           user_id?: string
           yellow_threshold?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "base_products_stock_group_id_fkey"
+            columns: ["stock_group_id"]
+            isOneToOne: false
+            referencedRelation: "stock_groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoices: {
         Row: {
@@ -175,6 +186,39 @@ export type Database = {
           total_cost?: number | null
           unit_price?: number | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      stock_groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          red_threshold: number
+          unit: string
+          updated_at: string
+          user_id: string
+          yellow_threshold: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          red_threshold: number
+          unit: string
+          updated_at?: string
+          user_id: string
+          yellow_threshold: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          red_threshold?: number
+          unit?: string
+          updated_at?: string
+          user_id?: string
+          yellow_threshold?: number
         }
         Relationships: []
       }

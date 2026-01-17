@@ -13,10 +13,11 @@ import { MonthPicker } from '@/components/MonthPicker';
 import { PriceAlerts } from '@/components/PriceAlerts';
 import { InventoryAlerts } from '@/components/InventoryAlerts';
 import { InventoryProductManager } from '@/components/InventoryProductManager';
+import { StockGroupManager } from '@/components/StockGroupManager';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle, Package } from 'lucide-react';
+import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle, Package, Layers } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ExtractedInvoiceData, InvoiceEntry, StaffUsageEntry } from '@/types/invoice';
@@ -25,6 +26,7 @@ import { useInvoices } from '@/hooks/useInvoices';
 import { useStaffUsages } from '@/hooks/useStaffUsages';
 import { useInventoryProducts } from '@/hooks/useInventoryProducts';
 import { useProductAliases } from '@/hooks/useProductAliases';
+import { useStockGroups } from '@/hooks/useStockGroups';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
 const Index = () => {
   const navigate = useNavigate();
@@ -64,9 +66,38 @@ const Index = () => {
     addProduct: addInventoryProduct,
     updateProduct: updateInventoryProduct,
     deleteProduct: deleteInventoryProduct,
+    assignToGroup: assignProductToGroup,
     hasRedAlert: hasInventoryRedAlert,
     hasYellowAlert: hasInventoryYellowAlert
   } = useInventoryProducts(user?.id, { invoices, aliases: productAliases });
+  
+  const {
+    groups: stockGroups,
+    loading: stockGroupsLoading,
+    addGroup: addStockGroup,
+    updateGroup: updateStockGroup,
+    deleteGroup: deleteStockGroup,
+  } = useStockGroups(user?.id);
+  
+  // Calculate group alerts
+  const groupAlerts = useMemo(() => {
+    return stockGroups.map(group => {
+      const groupProducts = inventoryProducts.filter(p => p.stock_group_id === group.id);
+      const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
+      
+      let status: 'red' | 'yellow' | 'ok' = 'ok';
+      if (totalStock <= group.red_threshold) {
+        status = 'red';
+      } else if (totalStock <= group.yellow_threshold) {
+        status = 'yellow';
+      }
+      
+      return { ...group, total_stock: totalStock, status, product_count: groupProducts.length };
+    }).filter(g => g.status !== 'ok');
+  }, [stockGroups, inventoryProducts]);
+  
+  const hasGroupRedAlert = groupAlerts.some(g => g.status === 'red');
+  const hasGroupYellowAlert = groupAlerts.some(g => g.status === 'yellow');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentExtractedData, setCurrentExtractedData] = useState<ExtractedInvoiceData | null>(null);
@@ -85,12 +116,12 @@ const Index = () => {
   // Check if any price alert is a significant increase (red) or decrease (yellow/green)
   const hasPriceRedAlert = priceAlertResult.alerts.some(a => a.percentage_change > 0);
 
-  // Determine tab alert status
+  // Determine tab alert status (including group alerts)
   const alertTabStatus = useMemo(() => {
-    if (hasInventoryRedAlert || hasPriceRedAlert) return 'red';
-    if (hasInventoryYellowAlert) return 'yellow';
+    if (hasInventoryRedAlert || hasPriceRedAlert || hasGroupRedAlert) return 'red';
+    if (hasInventoryYellowAlert || hasGroupYellowAlert) return 'yellow';
     return 'none';
-  }, [hasInventoryRedAlert, hasInventoryYellowAlert, hasPriceRedAlert]);
+  }, [hasInventoryRedAlert, hasInventoryYellowAlert, hasPriceRedAlert, hasGroupRedAlert, hasGroupYellowAlert]);
 
   // Filter invoices by selected month
   const filteredInvoices = useMemo(() => {
@@ -256,7 +287,7 @@ const Index = () => {
 
           {/* Main Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-6">
+            <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-7">
               <TabsTrigger value="upload" className="gap-2">
                 <Sparkles className="w-4 h-4" />
                 Nowa faktura
@@ -281,6 +312,10 @@ const Index = () => {
               <TabsTrigger value="inventory" className="gap-2">
                 <Package className="w-4 h-4" />
                 Magazyn
+              </TabsTrigger>
+              <TabsTrigger value="groups" className="gap-2">
+                <Layers className="w-4 h-4" />
+                Grupy
               </TabsTrigger>
             </TabsList>
 
@@ -397,13 +432,27 @@ const Index = () => {
             <TabsContent value="alerts" className="mt-6">
               <div className="max-w-2xl mx-auto space-y-6">
                 <PriceAlerts invoices={invoices} selectedMonth={selectedMonth} />
-                <InventoryAlerts alertProducts={inventoryAlertProducts} loading={inventoryLoading} />
+                <InventoryAlerts alertProducts={inventoryAlertProducts} groupAlerts={groupAlerts} loading={inventoryLoading} />
               </div>
             </TabsContent>
 
             <TabsContent value="inventory" className="mt-6">
               <div className="max-w-3xl mx-auto">
                 <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} aliases={productAliases} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} onAddAlias={addProductAlias} onDeleteAlias={deleteProductAlias} />
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="groups" className="mt-6">
+              <div className="max-w-3xl mx-auto">
+                <StockGroupManager
+                  groups={stockGroups}
+                  products={inventoryProducts}
+                  loading={stockGroupsLoading}
+                  onAddGroup={addStockGroup}
+                  onUpdateGroup={updateStockGroup}
+                  onDeleteGroup={deleteStockGroup}
+                  onAssignProduct={assignProductToGroup}
+                />
               </div>
             </TabsContent>
           </Tabs>
