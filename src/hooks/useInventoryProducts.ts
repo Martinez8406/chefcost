@@ -351,6 +351,35 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
     []
   );
 
+  // Clear all products for this user
+  const clearAll = useCallback(async () => {
+    if (!userId) return;
+    
+    try {
+      // First delete all aliases (they reference base_products)
+      const { error: aliasError } = await supabase
+        .from('product_aliases')
+        .delete()
+        .eq('user_id', userId);
+      
+      if (aliasError) throw aliasError;
+      
+      // Then delete all products
+      const { error: productError } = await supabase
+        .from('base_products')
+        .delete()
+        .eq('user_id', userId);
+      
+      if (productError) throw productError;
+      
+      setProducts([]);
+      toast.success('Magazyn został wyczyszczony');
+    } catch (error) {
+      console.error('Error clearing inventory:', error);
+      toast.error('Błąd podczas czyszczenia magazynu');
+    }
+  }, [userId]);
+
   // Get only products with alerts (red or yellow status)
   const alertProducts = productsWithStatus
     .filter((p) => p.status !== 'ok')
@@ -372,6 +401,7 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
     updateProduct,
     deleteProduct,
     assignToGroup,
+    clearAll,
     hasRedAlert,
     hasYellowAlert,
     refetch: fetchProducts,

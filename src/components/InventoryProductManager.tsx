@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2, BellOff, Bell } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2, BellOff, Bell, AlertTriangle } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
@@ -54,6 +55,7 @@ interface InventoryProductManagerProps {
   onDelete: (id: string) => Promise<void>;
   onAddAlias: (alias: { base_product_id: string; invoice_name: string }) => Promise<any>;
   onDeleteAlias: (id: string) => Promise<void>;
+  onClearAll?: () => Promise<void>;
 }
 
 const UNITS: Array<{ value: 'kg' | 'szt' | 'l'; label: string }> = [
@@ -98,7 +100,9 @@ export function InventoryProductManager({
   onDelete,
   onAddAlias,
   onDeleteAlias,
+  onClearAll,
 }: InventoryProductManagerProps) {
+  const [isClearingAll, setIsClearingAll] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
@@ -502,6 +506,49 @@ export function InventoryProductManager({
               </CardDescription>
             </div>
             <div className="flex gap-2">
+              {onClearAll && products.length > 0 && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="gap-2 text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                      disabled={isClearingAll}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Wyczyść magazyn
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="flex items-center gap-2">
+                        <AlertTriangle className="w-5 h-5 text-destructive" />
+                        Wyczyść cały magazyn?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Ta operacja usunie <strong>wszystkie produkty magazynowe</strong> ({products.length}) oraz ich aliasy.
+                        Dane z faktur pozostaną nienaruszone. Tej operacji nie można cofnąć.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Anuluj</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={async () => {
+                          setIsClearingAll(true);
+                          try {
+                            await onClearAll();
+                          } finally {
+                            setIsClearingAll(false);
+                          }
+                        }}
+                      >
+                        {isClearingAll ? 'Usuwanie...' : 'Wyczyść wszystko'}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
               <Button 
                 size="sm" 
                 variant="outline" 
