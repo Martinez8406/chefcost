@@ -67,6 +67,7 @@ const Index = () => {
     updateProduct: updateInventoryProduct,
     deleteProduct: deleteInventoryProduct,
     assignToGroup: assignProductToGroup,
+    clearAll: clearAllInventory,
     hasRedAlert: hasInventoryRedAlert,
     hasYellowAlert: hasInventoryYellowAlert
   } = useInventoryProducts(user?.id, { invoices, aliases: productAliases });
@@ -440,7 +441,18 @@ const Index = () => {
 
             <TabsContent value="inventory" className="mt-6">
               <div className="max-w-3xl mx-auto">
-                <InventoryProductManager products={inventoryProducts} loading={inventoryLoading} invoices={invoices} aliases={productAliases} onAdd={addInventoryProduct} onUpdate={updateInventoryProduct} onDelete={deleteInventoryProduct} onAddAlias={addProductAlias} onDeleteAlias={deleteProductAlias} />
+                <InventoryProductManager 
+                  products={inventoryProducts} 
+                  loading={inventoryLoading} 
+                  invoices={invoices} 
+                  aliases={productAliases} 
+                  onAdd={addInventoryProduct} 
+                  onUpdate={updateInventoryProduct} 
+                  onDelete={deleteInventoryProduct} 
+                  onAddAlias={addProductAlias} 
+                  onDeleteAlias={deleteProductAlias}
+                  onClearAll={clearAllInventory}
+                />
               </div>
             </TabsContent>
             
