@@ -179,7 +179,7 @@ export const FileUploadZone = ({
         </div>
         <div>
           <p className="font-medium text-foreground">
-            Upuść fakturę lub paragon tutaj
+            Dodaj fakturę lub paragon tutaj
           </p>
           <p className="text-sm text-muted-foreground mt-1">
             lub kliknij, aby przeglądać • PDF, PNG, JPG
