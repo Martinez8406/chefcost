@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2 } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2, BellOff, Bell } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
@@ -619,6 +619,39 @@ export function InventoryProductManager({
                         <div className="flex gap-1">
                           {product.inventory_id ? (
                             <>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => {
+                                        const alertsDisabled = product.yellow_threshold === 0 && product.red_threshold === 0;
+                                        if (alertsDisabled) {
+                                          // Enable alerts with default values
+                                          onUpdate(product.inventory_id!, { yellow_threshold: 10, red_threshold: 5 });
+                                          toast.success('Alerty włączone');
+                                        } else {
+                                          // Disable alerts
+                                          onUpdate(product.inventory_id!, { yellow_threshold: 0, red_threshold: 0 });
+                                          toast.success('Alerty wyłączone');
+                                        }
+                                      }}
+                                    >
+                                      {product.yellow_threshold === 0 && product.red_threshold === 0 ? (
+                                        <BellOff className="w-4 h-4 text-muted-foreground" />
+                                      ) : (
+                                        <Bell className="w-4 h-4 text-amber-500" />
+                                      )}
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    {product.yellow_threshold === 0 && product.red_threshold === 0 
+                                      ? 'Włącz alerty' 
+                                      : 'Wyłącz alerty'}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
                               <Button
                                 variant="ghost"
                                 size="icon"
