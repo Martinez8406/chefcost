@@ -8,10 +8,11 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight } from 'lucide-react';
+import { Package, Plus, Trash2, Edit2, AlertCircle, Search, ArrowRight, Link2 } from 'lucide-react';
 import { InventoryProduct, InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
+import { ManualGroupDialog } from './ManualGroupDialog';
 import { toast } from 'sonner';
 
 interface AggregatedInvoiceProduct {
@@ -101,7 +102,7 @@ export function InventoryProductManager({
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
-  // Form state
+  const [isGroupDialogOpen, setIsGroupDialogOpen] = useState(false);
   // Form state
   const [formData, setFormData] = useState({
     product_name: '',
@@ -513,6 +514,15 @@ export function InventoryProductManager({
               </CardDescription>
             </div>
             <div className="flex gap-2">
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="gap-2"
+                onClick={() => setIsGroupDialogOpen(true)}
+              >
+                <Link2 className="w-4 h-4" />
+                Grupy
+              </Button>
               <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" className="gap-2">
@@ -701,6 +711,17 @@ export function InventoryProductManager({
               </DialogFooter>
             </DialogContent>
           </Dialog>
+
+          {/* Manual Group Dialog */}
+          <ManualGroupDialog
+            open={isGroupDialogOpen}
+            onOpenChange={setIsGroupDialogOpen}
+            inventoryProducts={products}
+            invoiceProductNames={aggregatedInvoiceProducts.map(p => p.base_product)}
+            aliases={aliases}
+            onAddAlias={onAddAlias}
+            onDeleteAlias={onDeleteAlias}
+          />
         </CardContent>
       </Card>
     </div>
