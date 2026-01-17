@@ -291,35 +291,35 @@ const Index = () => {
 
           {/* Main Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-7">
-              <TabsTrigger value="upload" className="gap-2">
-                <Sparkles className="w-4 h-4" />
-                Nowa faktura
+            <TabsList className="flex flex-wrap justify-center gap-1 h-auto p-2 max-w-4xl mx-auto md:grid md:grid-cols-7">
+              <TabsTrigger value="upload" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="whitespace-nowrap">Nowa faktura</span>
               </TabsTrigger>
-              <TabsTrigger value="invoices" className="gap-2">
-                <FileText className="w-4 h-4" />
-                Lista ({filteredInvoices.length})
+              <TabsTrigger value="invoices" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="whitespace-nowrap">Lista ({filteredInvoices.length})</span>
               </TabsTrigger>
-              <TabsTrigger value="staff" className="gap-2">
-                <Users className="w-4 h-4" />
-                Personel
+              <TabsTrigger value="staff" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="whitespace-nowrap">Personel</span>
               </TabsTrigger>
-              <TabsTrigger value="foodcost" className="gap-2">
-                <PieChart className="w-4 h-4" />
-                Food Cost
+              <TabsTrigger value="foodcost" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                <PieChart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="whitespace-nowrap">Food Cost</span>
               </TabsTrigger>
-              <TabsTrigger value="alerts" className={getAlertTabClassName()}>
-                <AlertTriangle className={`w-4 h-4 ${alertTabStatus === 'red' ? 'text-red-600' : alertTabStatus === 'yellow' ? 'text-amber-500' : ''}`} />
-                Alerty
+              <TabsTrigger value="alerts" className={`gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2 ${alertTabStatus === 'red' ? 'data-[state=inactive]:text-red-600 data-[state=inactive]:bg-red-50 dark:data-[state=inactive]:bg-red-950/30' : alertTabStatus === 'yellow' ? 'data-[state=inactive]:text-amber-600 data-[state=inactive]:bg-amber-50 dark:data-[state=inactive]:bg-amber-950/30' : ''}`}>
+                <AlertTriangle className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${alertTabStatus === 'red' ? 'text-red-600' : alertTabStatus === 'yellow' ? 'text-amber-500' : ''}`} />
+                <span className="whitespace-nowrap">Alerty</span>
                 {alertTabStatus !== 'none' && <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />}
               </TabsTrigger>
-              <TabsTrigger value="inventory" className="gap-2">
-                <Package className="w-4 h-4" />
-                Magazyn
+              <TabsTrigger value="inventory" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="whitespace-nowrap">Magazyn</span>
               </TabsTrigger>
-              <TabsTrigger value="groups" className="gap-2">
-                <Layers className="w-4 h-4" />
-                Grupy
+              <TabsTrigger value="groups" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="whitespace-nowrap">Grupy</span>
               </TabsTrigger>
             </TabsList>
 
