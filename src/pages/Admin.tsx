@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -23,6 +23,10 @@ const Admin = () => {
   const { allowedEmails, isLoading, addEmail, deleteEmail } = useAllowedEmails();
   const [newEmail, setNewEmail] = useState('');
   const [emailError, setEmailError] = useState('');
+
+  useEffect(() => {
+    document.title = 'ChefCosts – Admin';
+  }, []);
 
   const loading = authLoading || roleLoading;
 

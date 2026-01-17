@@ -26,6 +26,10 @@ const Auth = () => {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   useEffect(() => {
+    document.title = 'ChefCosts – Logowanie';
+  }, []);
+
+  useEffect(() => {
     if (user && !loading) {
       navigate('/');
     }
