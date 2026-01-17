@@ -108,18 +108,20 @@ export function StockGroupManager({
       return false;
     }
 
-    if (isNaN(yellowThreshold) || yellowThreshold <= 0) {
-      toast.error('Próg żółty musi być większy od 0');
+    if (isNaN(yellowThreshold) || yellowThreshold < 0) {
+      toast.error('Próg żółty musi być >= 0');
       return false;
     }
 
-    if (isNaN(redThreshold) || redThreshold <= 0) {
-      toast.error('Próg czerwony musi być większy od 0');
+    if (isNaN(redThreshold) || redThreshold < 0) {
+      toast.error('Próg czerwony musi być >= 0');
       return false;
     }
 
-    if (yellowThreshold <= redThreshold) {
-      toast.error('Próg żółty musi być większy od progu czerwonego');
+    // Allow 0/0 to disable alerts, otherwise yellow must be > red
+    const bothZero = yellowThreshold === 0 && redThreshold === 0;
+    if (!bothZero && yellowThreshold <= redThreshold) {
+      toast.error('Próg żółty musi być większy od progu czerwonego (lub oba 0, aby wyłączyć alerty)');
       return false;
     }
 

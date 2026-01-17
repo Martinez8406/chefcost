@@ -81,19 +81,21 @@ const Index = () => {
   
   // Calculate group alerts
   const groupAlerts = useMemo(() => {
-    return stockGroups.map(group => {
-      const groupProducts = inventoryProducts.filter(p => p.stock_group_id === group.id);
-      const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
-      
-      let status: 'red' | 'yellow' | 'ok' = 'ok';
-      if (totalStock <= group.red_threshold) {
-        status = 'red';
-      } else if (totalStock <= group.yellow_threshold) {
-        status = 'yellow';
-      }
-      
-      return { ...group, total_stock: totalStock, status, product_count: groupProducts.length };
-    }).filter(g => g.status !== 'ok');
+    return stockGroups
+      .filter(group => !(group.yellow_threshold === 0 && group.red_threshold === 0)) // Skip disabled alerts
+      .map(group => {
+        const groupProducts = inventoryProducts.filter(p => p.stock_group_id === group.id);
+        const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
+        
+        let status: 'red' | 'yellow' | 'ok' = 'ok';
+        if (totalStock <= group.red_threshold) {
+          status = 'red';
+        } else if (totalStock <= group.yellow_threshold) {
+          status = 'yellow';
+        }
+        
+        return { ...group, total_stock: totalStock, status, product_count: groupProducts.length };
+      }).filter(g => g.status !== 'ok');
   }, [stockGroups, inventoryProducts]);
   
   const hasGroupRedAlert = groupAlerts.some(g => g.status === 'red');

@@ -28,6 +28,9 @@ export function getInventoryStatus(
   yellowThreshold: number,
   redThreshold: number
 ): InventoryAlertStatus {
+  // If both thresholds are 0, alerts are disabled
+  if (yellowThreshold === 0 && redThreshold === 0) return 'ok';
+  
   if (currentStock <= redThreshold) return 'red';
   if (currentStock <= yellowThreshold) return 'yellow';
   return 'ok';
