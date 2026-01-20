@@ -589,14 +589,27 @@ export function InventoryProductManager({
       return;
     }
     
-    const currentStock = quickSubtractProduct.current_stock ?? 0;
-    const newStock = Math.max(0, currentStock - amountValue);
+    // Get the current product from products array to have the latest current_stock value
+    const inventoryProduct = products.find(p => p.id === quickSubtractProduct.inventory_id);
+    if (!inventoryProduct) {
+      toast.error('Nie znaleziono produktu w magazynie');
+      return;
+    }
+    
+    // current_stock is a correction value (can be negative)
+    // Subtracting means making the correction more negative
+    const currentStockCorrection = inventoryProduct.current_stock;
+    const newStockCorrection = currentStockCorrection - amountValue;
+    
+    // Calculate the effective total for display
+    const calculatedStock = inventoryProduct.calculated_stock ?? 0;
+    const newEffectiveTotal = calculatedStock + newStockCorrection;
     
     await onUpdate(quickSubtractProduct.inventory_id, {
-      current_stock: newStock,
+      current_stock: newStockCorrection,
     });
     
-    toast.success(`Odjęto ${amountValue} ${quickSubtractProduct.unit} z "${quickSubtractProduct.product_name}". Nowy stan: ${newStock} ${quickSubtractProduct.unit}`);
+    toast.success(`Odjęto ${amountValue} ${quickSubtractProduct.unit} z "${quickSubtractProduct.product_name}". Efektywny stan: ${newEffectiveTotal.toFixed(2)} ${quickSubtractProduct.unit}`);
     resetQuickSubtract();
   };
 
@@ -612,14 +625,26 @@ export function InventoryProductManager({
       return;
     }
     
-    const currentStock = quickAddProduct.current_stock ?? 0;
-    const newStock = currentStock + amountValue;
+    // Get the current product from products array to have the latest current_stock value
+    const inventoryProduct = products.find(p => p.id === quickAddProduct.inventory_id);
+    if (!inventoryProduct) {
+      toast.error('Nie znaleziono produktu w magazynie');
+      return;
+    }
+    
+    // current_stock is a correction value - adding means making it more positive
+    const currentStockCorrection = inventoryProduct.current_stock;
+    const newStockCorrection = currentStockCorrection + amountValue;
+    
+    // Calculate the effective total for display
+    const calculatedStock = inventoryProduct.calculated_stock ?? 0;
+    const newEffectiveTotal = calculatedStock + newStockCorrection;
     
     await onUpdate(quickAddProduct.inventory_id, {
-      current_stock: newStock,
+      current_stock: newStockCorrection,
     });
     
-    toast.success(`Dodano ${amountValue} ${quickAddProduct.unit} do "${quickAddProduct.product_name}". Nowy stan: ${newStock} ${quickAddProduct.unit}`);
+    toast.success(`Dodano ${amountValue} ${quickAddProduct.unit} do "${quickAddProduct.product_name}". Efektywny stan: ${newEffectiveTotal.toFixed(2)} ${quickAddProduct.unit}`);
     resetQuickAdd();
   };
 
