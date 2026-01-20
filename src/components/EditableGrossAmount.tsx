@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Edit2, Check, X, AlertCircle } from 'lucide-react';
+import { OnboardingTooltip } from '@/components/OnboardingTooltip';
 
 interface EditableGrossAmountProps {
   originalValue: number | null;
@@ -46,8 +47,9 @@ export const EditableGrossAmount = ({
   };
 
   return (
-    <Card className="bg-primary/5 border-primary/20">
-      <CardContent className="p-4">
+    <OnboardingTooltip step="gross-amount" side="top">
+      <Card className="bg-primary/5 border-primary/20">
+        <CardContent className="p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1">
             <Label className="text-sm text-muted-foreground flex items-center gap-2">
@@ -121,7 +123,8 @@ export const EditableGrossAmount = ({
             <span>Nie wykryto kwoty brutto - wprowadź ręcznie</span>
           </div>
         )}
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </OnboardingTooltip>
   );
 };

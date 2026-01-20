@@ -15,7 +15,7 @@ import { InventoryAlerts } from '@/components/InventoryAlerts';
 import { InventoryProductManager } from '@/components/InventoryProductManager';
 import { StockGroupManager } from '@/components/StockGroupManager';
 import { Header } from '@/components/Header';
-import { OnboardingDialog } from '@/components/OnboardingDialog';
+import { OnboardingProvider, OnboardingTooltip } from '@/components/OnboardingTooltip';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle, Package, Layers } from 'lucide-react';
@@ -118,31 +118,7 @@ const Index = () => {
   // Month filter state
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>('invoices');
-  
-  // Onboarding state
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  
-  // Check if user needs onboarding on first login
-  useEffect(() => {
-    if (user) {
-      const onboardingKey = `chefcosts_onboarding_${user.id}`;
-      const hasCompletedOnboarding = localStorage.getItem(onboardingKey);
-      if (!hasCompletedOnboarding) {
-        setShowOnboarding(true);
-      }
-    }
-  }, [user]);
-  
-  const handleOnboardingComplete = useCallback(() => {
-    if (user) {
-      const onboardingKey = `chefcosts_onboarding_${user.id}`;
-      localStorage.setItem(onboardingKey, 'true');
-      setShowOnboarding(false);
-      setActiveTab('upload');
-      toast.success('Witaj w ChefCosts! Możesz zacząć dodawać faktury.');
-    }
-  }, [user]);
+  const [activeTab, setActiveTab] = useState<string>('upload');
 
   // Calculate price alert status for tab highlighting
   const priceAlertResult = useMemo(() => {
@@ -302,8 +278,8 @@ const Index = () => {
     }
     return baseClass;
   };
-  return <>
-    <OnboardingDialog open={showOnboarding} onComplete={handleOnboardingComplete} />
+  return (
+    <OnboardingProvider userId={user?.id}>
     <div className="min-h-screen bg-background gradient-subtle">
       <Header />
       
@@ -347,10 +323,12 @@ const Index = () => {
                 <span className="whitespace-nowrap">Alerty</span>
                 {alertTabStatus !== 'none' && <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />}
               </TabsTrigger>
-              <TabsTrigger value="inventory" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
-                <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Magazyn</span>
-              </TabsTrigger>
+              <OnboardingTooltip step="inventory-tab" side="bottom">
+                <TabsTrigger value="inventory" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
+                  <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span className="whitespace-nowrap">Magazyn</span>
+                </TabsTrigger>
+              </OnboardingTooltip>
               <TabsTrigger value="groups" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="whitespace-nowrap">Grupy</span>
@@ -362,10 +340,12 @@ const Index = () => {
               <FileUploadZone onFilesSelect={handleFilesSelect} selectedFiles={selectedFiles} onClear={handleClear} onRemoveFile={handleRemoveFile} isProcessing={isProcessing} />
 
               {selectedFiles.length > 0 && !currentExtractedData && !isProcessing && <div className="flex justify-center animate-fade-in">
-                  <Button size="lg" onClick={handleExtract} className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated">
-                    <Sparkles className="w-5 h-5" />
-                    Wyodrębnij dane
-                  </Button>
+                  <OnboardingTooltip step="extract" side="bottom">
+                    <Button size="lg" onClick={handleExtract} className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated">
+                      <Sparkles className="w-5 h-5" />
+                      Wyodrębnij dane
+                    </Button>
+                  </OnboardingTooltip>
                 </div>}
 
               {/* Extraction Results */}
@@ -378,10 +358,12 @@ const Index = () => {
                       <Button variant="outline" onClick={handleClear}>
                         Anuluj
                       </Button>
-                      <Button onClick={handleAddToMonth} className="gap-2 gradient-primary">
-                        <FileText className="w-4 h-4" />
-                        Dodaj do miesiąca
-                      </Button>
+                      <OnboardingTooltip step="add-document" side="left">
+                        <Button onClick={handleAddToMonth} className="gap-2 gradient-primary">
+                          <FileText className="w-4 h-4" />
+                          Dodaj do miesiąca
+                        </Button>
+                      </OnboardingTooltip>
                     </div>
                   </div>
 
@@ -509,6 +491,7 @@ const Index = () => {
         </div>
       </main>
     </div>
-  </>;
+    </OnboardingProvider>
+  );
 };
 export default Index;
