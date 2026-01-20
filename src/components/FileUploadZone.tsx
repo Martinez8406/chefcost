@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import { Upload, FileText, X, Plus, Images } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { OnboardingTooltip } from '@/components/OnboardingTooltip';
 
 interface FileUploadZoneProps {
   onFilesSelect: (files: File[]) => void;
@@ -82,23 +81,21 @@ export const FileUploadZone = ({
           </div>
           {!isProcessing && (
             <div className="flex items-center gap-2">
-              <OnboardingTooltip step="add-page" side="bottom">
-                <label className="cursor-pointer">
-                  <input
-                    type="file"
-                    accept=".pdf,image/*"
-                    multiple
-                    onChange={handleFileInput}
-                    className="hidden"
-                  />
-                  <Button variant="outline" size="sm" asChild>
-                    <span className="gap-2">
-                      <Plus className="w-4 h-4" />
-                      Dodaj strony
-                    </span>
-                  </Button>
-                </label>
-              </OnboardingTooltip>
+              <label className="cursor-pointer">
+                <input
+                  type="file"
+                  accept=".pdf,image/*"
+                  multiple
+                  onChange={handleFileInput}
+                  className="hidden"
+                />
+                <Button variant="outline" size="sm" asChild>
+                  <span className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    Dodaj strony
+                  </span>
+                </Button>
+              </label>
               <Button variant="ghost" size="sm" onClick={onClear}>
                 <X className="w-4 h-4" />
               </Button>
@@ -151,49 +148,47 @@ export const FileUploadZone = ({
   }
 
   return (
-    <OnboardingTooltip step="upload" side="bottom">
-      <div
-        onDragEnter={handleDragIn}
-        onDragLeave={handleDragOut}
-        onDragOver={handleDrag}
-        onDrop={handleDrop}
-        className={cn(
-          "relative border-2 border-dashed rounded-xl p-12 text-center transition-all duration-200 cursor-pointer",
-          isDragging 
-            ? "border-primary bg-primary/5 scale-[1.02]" 
-            : "border-border hover:border-primary/50 hover:bg-card"
-        )}
-      >
-        <input
-          type="file"
-          accept=".pdf,image/*"
-          multiple
-          onChange={handleFileInput}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-        />
-        <div className="flex flex-col items-center gap-4">
-          <div className={cn(
-            "w-16 h-16 rounded-2xl flex items-center justify-center transition-colors",
-            isDragging ? "bg-primary/20" : "bg-secondary"
-          )}>
-            <Upload className={cn(
-              "w-8 h-8 transition-colors",
-              isDragging ? "text-primary" : "text-muted-foreground"
-            )} />
-          </div>
-          <div>
-            <p className="font-medium text-foreground">
-              Dodaj fakturę lub paragon tutaj
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
-              lub kliknij, aby przeglądać • PDF, PNG, JPG
-            </p>
-            <p className="text-xs text-muted-foreground mt-2">
-              Możesz dodać wiele stron jednego dokumentu
-            </p>
-          </div>
+    <div
+      onDragEnter={handleDragIn}
+      onDragLeave={handleDragOut}
+      onDragOver={handleDrag}
+      onDrop={handleDrop}
+      className={cn(
+        "relative border-2 border-dashed rounded-xl p-12 text-center transition-all duration-200 cursor-pointer",
+        isDragging 
+          ? "border-primary bg-primary/5 scale-[1.02]" 
+          : "border-border hover:border-primary/50 hover:bg-card"
+      )}
+    >
+      <input
+        type="file"
+        accept=".pdf,image/*"
+        multiple
+        onChange={handleFileInput}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+      />
+      <div className="flex flex-col items-center gap-4">
+        <div className={cn(
+          "w-16 h-16 rounded-2xl flex items-center justify-center transition-colors",
+          isDragging ? "bg-primary/20" : "bg-secondary"
+        )}>
+          <Upload className={cn(
+            "w-8 h-8 transition-colors",
+            isDragging ? "text-primary" : "text-muted-foreground"
+          )} />
+        </div>
+        <div>
+          <p className="font-medium text-foreground">
+            Dodaj fakturę lub paragon tutaj
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            lub kliknij, aby przeglądać • PDF, PNG, JPG
+          </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Możesz dodać wiele stron jednego dokumentu
+          </p>
         </div>
       </div>
-    </OnboardingTooltip>
+    </div>
   );
 };
