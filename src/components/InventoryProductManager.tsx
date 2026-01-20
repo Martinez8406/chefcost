@@ -24,6 +24,7 @@ interface AggregatedInvoiceProduct {
   total_weight_kg: number | null;
   total_pieces: number | null;
   invoice_infos: InvoiceInfo[];
+  unit_price: number | null; // Latest unit price from invoices
 }
 
 // Invoice info for display
@@ -51,6 +52,7 @@ interface CombinedProduct {
   merged_names: string[];
   is_alias: boolean;
   alias_of?: string; // Name of the base product this is merged into
+  unit_price: number | null; // Latest unit price from invoices
 }
 
 interface InventoryProductManagerProps {
@@ -180,6 +182,10 @@ export function InventoryProductManager({
             if (pieces !== null) {
               existing.total_pieces = (existing.total_pieces || 0) + pieces;
             }
+            // Update unit_price to the latest value (if available)
+            if (item.unit_price !== null && item.unit_price !== undefined) {
+              existing.unit_price = item.unit_price;
+            }
             // Add invoice info if not already added (avoid duplicates for same invoice)
             const alreadyHasInvoice = existing.invoice_infos.some(
               info => info.invoice_number === invoiceInfo.invoice_number && info.created_at === invoiceInfo.created_at
@@ -196,6 +202,7 @@ export function InventoryProductManager({
               total_weight_kg: weightKg,
               total_pieces: pieces,
               invoice_infos: [invoiceInfo],
+              unit_price: item.unit_price ?? null,
             });
           }
         }
@@ -247,6 +254,7 @@ export function InventoryProductManager({
       let mergedPieces: number | null = null;
       let mergedQuantity = 0;
       let mergedInvoiceCount = 0;
+      let mergedUnitPrice: number | null = null;
       const mergedNames: string[] = [];
       let mergedInvoiceInfos: InvoiceInfo[] = [];
       
@@ -265,6 +273,9 @@ export function InventoryProductManager({
         mergedQuantity += directMatch.total_quantity;
         mergedInvoiceCount += directMatch.invoice_count;
         mergedInvoiceInfos = [...mergedInvoiceInfos, ...directMatch.invoice_infos];
+        if (directMatch.unit_price !== null) {
+          mergedUnitPrice = directMatch.unit_price;
+        }
         addedInvoiceNames.add(normalizedInventoryName);
       }
       
@@ -284,6 +295,9 @@ export function InventoryProductManager({
           mergedQuantity += aliasInvoiceProduct.total_quantity;
           mergedInvoiceCount += aliasInvoiceProduct.invoice_count;
           mergedInvoiceInfos = [...mergedInvoiceInfos, ...aliasInvoiceProduct.invoice_infos];
+          if (aliasInvoiceProduct.unit_price !== null) {
+            mergedUnitPrice = aliasInvoiceProduct.unit_price;
+          }
           addedInvoiceNames.add(aliasNormalizedName);
         }
       });
@@ -304,6 +318,7 @@ export function InventoryProductManager({
         red_threshold: invProduct.red_threshold,
         merged_names: mergedNames,
         is_alias: false,
+        unit_price: mergedUnitPrice,
       });
       addedInventoryIds.add(invProduct.id);
     });
@@ -338,6 +353,7 @@ export function InventoryProductManager({
         red_threshold: null,
         merged_names: [],
         is_alias: false,
+        unit_price: invoiceProduct.unit_price,
       });
     });
 
@@ -640,6 +656,7 @@ export function InventoryProductManager({
                   <TableRow>
                     <TableHead>Produkt</TableHead>
                     <TableHead className="text-right">Łączna ilość</TableHead>
+                    <TableHead className="text-right">Cena</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="w-[140px]">Akcje</TableHead>
                     <TableHead>Numer faktury</TableHead>
@@ -685,6 +702,13 @@ export function InventoryProductManager({
                             return <span className="text-muted-foreground">—</span>;
                           }
                         })()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {product.unit_price !== null ? (
+                          <span className="font-medium">{product.unit_price.toFixed(2)} zł</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         {getStatusBadge(product.status)}
