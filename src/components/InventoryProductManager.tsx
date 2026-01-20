@@ -118,6 +118,9 @@ export function InventoryProductManager({
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
   const [isGroupDialogOpen, setIsGroupDialogOpen] = useState(false);
+  // Quick subtract dialog state
+  const [quickSubtractProduct, setQuickSubtractProduct] = useState<CombinedProduct | null>(null);
+  const [quickSubtractAmount, setQuickSubtractAmount] = useState('');
   // Form state
   const [formData, setFormData] = useState({
     product_name: '',
@@ -530,6 +533,11 @@ export function InventoryProductManager({
     });
   };
 
+  const resetQuickSubtract = () => {
+    setQuickSubtractProduct(null);
+    setQuickSubtractAmount('');
+  };
+
   const handleSubtract = async () => {
     const { selectedProductId, amount } = subtractFormData;
     
@@ -559,6 +567,29 @@ export function InventoryProductManager({
     toast.success(`Odjęto ${amountValue} ${product.unit} z "${product.product_name}". Nowy stan: ${newStock} ${product.unit}`);
     resetSubtractForm();
     setIsSubtractDialogOpen(false);
+  };
+
+  const handleQuickSubtract = async () => {
+    if (!quickSubtractProduct || !quickSubtractProduct.inventory_id) {
+      toast.error('Błąd: brak produktu');
+      return;
+    }
+    
+    const amountValue = parseFloat(quickSubtractAmount);
+    if (isNaN(amountValue) || amountValue <= 0) {
+      toast.error('Podaj prawidłową ilość do odjęcia');
+      return;
+    }
+    
+    const currentStock = quickSubtractProduct.current_stock ?? 0;
+    const newStock = Math.max(0, currentStock - amountValue);
+    
+    await onUpdate(quickSubtractProduct.inventory_id, {
+      current_stock: newStock,
+    });
+    
+    toast.success(`Odjęto ${amountValue} ${quickSubtractProduct.unit} z "${quickSubtractProduct.product_name}". Nowy stan: ${newStock} ${quickSubtractProduct.unit}`);
+    resetQuickSubtract();
   };
 
   const getStatusBadge = (status: 'red' | 'yellow' | 'ok' | 'none' | undefined | null) => {
@@ -873,6 +904,23 @@ export function InventoryProductManager({
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => {
+                                        setQuickSubtractProduct(product);
+                                        setQuickSubtractAmount('');
+                                      }}
+                                    >
+                                      <Minus className="w-4 h-4 text-muted-foreground" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Odejmij ilość</TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -966,6 +1014,65 @@ export function InventoryProductManager({
                   Anuluj
                 </Button>
                 <Button onClick={handleUpdate}>Zapisz</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* Quick Subtract Dialog */}
+          <Dialog open={!!quickSubtractProduct} onOpenChange={(open) => !open && resetQuickSubtract()}>
+            <DialogContent className="sm:max-w-[400px]">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Minus className="w-5 h-5" />
+                  Odejmij od: {quickSubtractProduct?.product_name}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="p-3 bg-muted rounded-md">
+                  <div className="text-sm">
+                    <span className="text-muted-foreground">Aktualny stan: </span>
+                    <span className="font-medium">{quickSubtractProduct?.current_stock ?? 0} {quickSubtractProduct?.unit}</span>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="quick-subtract-amount">
+                    Ilość do odjęcia ({quickSubtractProduct?.unit})
+                  </Label>
+                  <Input
+                    id="quick-subtract-amount"
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    value={quickSubtractAmount}
+                    onChange={(e) => setQuickSubtractAmount(e.target.value)}
+                    placeholder="np. 2"
+                    autoFocus
+                  />
+                </div>
+                {quickSubtractAmount && parseFloat(quickSubtractAmount) > 0 && (
+                  <div className="p-3 bg-muted rounded-md text-sm">
+                    <strong>Nowy stan:</strong>{' '}
+                    {(() => {
+                      const current = quickSubtractProduct?.current_stock ?? 0;
+                      const amount = parseFloat(quickSubtractAmount) || 0;
+                      const newStock = Math.max(0, current - amount);
+                      return (
+                        <>
+                          {current} {quickSubtractProduct?.unit} → <strong>{newStock.toFixed(2)} {quickSubtractProduct?.unit}</strong>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={resetQuickSubtract}>Anuluj</Button>
+                <Button 
+                  onClick={handleQuickSubtract} 
+                  disabled={!quickSubtractAmount || parseFloat(quickSubtractAmount) <= 0}
+                >
+                  Odejmij
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
