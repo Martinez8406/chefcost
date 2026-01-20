@@ -605,9 +605,18 @@ export function InventoryProductManager({
     const calculatedStock = inventoryProduct.calculated_stock ?? 0;
     const newEffectiveTotal = calculatedStock + newStockCorrection;
     
-    await onUpdate(quickSubtractProduct.inventory_id, {
+    console.log('[QuickSubtract] Product:', inventoryProduct.product_name);
+    console.log('[QuickSubtract] Amount to subtract:', amountValue);
+    console.log('[QuickSubtract] Current stock correction:', currentStockCorrection);
+    console.log('[QuickSubtract] New stock correction:', newStockCorrection);
+    console.log('[QuickSubtract] Calculated stock from invoices:', calculatedStock);
+    console.log('[QuickSubtract] New effective total:', newEffectiveTotal);
+    
+    const result = await onUpdate(quickSubtractProduct.inventory_id, {
       current_stock: newStockCorrection,
     });
+    
+    console.log('[QuickSubtract] Update result:', result);
     
     toast.success(`Odjęto ${amountValue} ${quickSubtractProduct.unit} z "${quickSubtractProduct.product_name}". Efektywny stan: ${newEffectiveTotal.toFixed(2)} ${quickSubtractProduct.unit}`);
     resetQuickSubtract();
