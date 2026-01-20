@@ -15,6 +15,7 @@ import { InventoryAlerts } from '@/components/InventoryAlerts';
 import { InventoryProductManager } from '@/components/InventoryProductManager';
 import { StockGroupManager } from '@/components/StockGroupManager';
 import { Header } from '@/components/Header';
+import { OnboardingDialog } from '@/components/OnboardingDialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Sparkles, Table, Code, PieChart, FileText, Users, Loader2, AlertTriangle, Package, Layers } from 'lucide-react';
@@ -118,6 +119,30 @@ const Index = () => {
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('invoices');
+  
+  // Onboarding state
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  
+  // Check if user needs onboarding on first login
+  useEffect(() => {
+    if (user) {
+      const onboardingKey = `chefcosts_onboarding_${user.id}`;
+      const hasCompletedOnboarding = localStorage.getItem(onboardingKey);
+      if (!hasCompletedOnboarding) {
+        setShowOnboarding(true);
+      }
+    }
+  }, [user]);
+  
+  const handleOnboardingComplete = useCallback(() => {
+    if (user) {
+      const onboardingKey = `chefcosts_onboarding_${user.id}`;
+      localStorage.setItem(onboardingKey, 'true');
+      setShowOnboarding(false);
+      setActiveTab('upload');
+      toast.success('Witaj w ChefCosts! Możesz zacząć dodawać faktury.');
+    }
+  }, [user]);
 
   // Calculate price alert status for tab highlighting
   const priceAlertResult = useMemo(() => {
@@ -277,7 +302,9 @@ const Index = () => {
     }
     return baseClass;
   };
-  return <div className="min-h-screen bg-background gradient-subtle">
+  return <>
+    <OnboardingDialog open={showOnboarding} onComplete={handleOnboardingComplete} />
+    <div className="min-h-screen bg-background gradient-subtle">
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-8">
@@ -481,6 +508,7 @@ const Index = () => {
           </Tabs>
         </div>
       </main>
-    </div>;
+    </div>
+  </>;
 };
 export default Index;
