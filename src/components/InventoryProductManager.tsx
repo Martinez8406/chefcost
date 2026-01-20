@@ -121,6 +121,9 @@ export function InventoryProductManager({
   // Quick subtract dialog state
   const [quickSubtractProduct, setQuickSubtractProduct] = useState<CombinedProduct | null>(null);
   const [quickSubtractAmount, setQuickSubtractAmount] = useState('');
+  // Quick add dialog state
+  const [quickAddProduct, setQuickAddProduct] = useState<CombinedProduct | null>(null);
+  const [quickAddAmount, setQuickAddAmount] = useState('');
   // Form state
   const [formData, setFormData] = useState({
     product_name: '',
@@ -538,6 +541,11 @@ export function InventoryProductManager({
     setQuickSubtractAmount('');
   };
 
+  const resetQuickAdd = () => {
+    setQuickAddProduct(null);
+    setQuickAddAmount('');
+  };
+
   const handleSubtract = async () => {
     const { selectedProductId, amount } = subtractFormData;
     
@@ -590,6 +598,29 @@ export function InventoryProductManager({
     
     toast.success(`Odjęto ${amountValue} ${quickSubtractProduct.unit} z "${quickSubtractProduct.product_name}". Nowy stan: ${newStock} ${quickSubtractProduct.unit}`);
     resetQuickSubtract();
+  };
+
+  const handleQuickAdd = async () => {
+    if (!quickAddProduct || !quickAddProduct.inventory_id) {
+      toast.error('Błąd: brak produktu');
+      return;
+    }
+    
+    const amountValue = parseFloat(quickAddAmount);
+    if (isNaN(amountValue) || amountValue <= 0) {
+      toast.error('Podaj prawidłową ilość do dodania');
+      return;
+    }
+    
+    const currentStock = quickAddProduct.current_stock ?? 0;
+    const newStock = currentStock + amountValue;
+    
+    await onUpdate(quickAddProduct.inventory_id, {
+      current_stock: newStock,
+    });
+    
+    toast.success(`Dodano ${amountValue} ${quickAddProduct.unit} do "${quickAddProduct.product_name}". Nowy stan: ${newStock} ${quickAddProduct.unit}`);
+    resetQuickAdd();
   };
 
   const getStatusBadge = (status: 'red' | 'yellow' | 'ok' | 'none' | undefined | null) => {
@@ -911,6 +942,23 @@ export function InventoryProductManager({
                                       variant="ghost"
                                       size="icon"
                                       onClick={() => {
+                                        setQuickAddProduct(product);
+                                        setQuickAddAmount('');
+                                      }}
+                                    >
+                                      <Plus className="w-4 h-4 text-muted-foreground" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Dodaj ilość</TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() => {
                                         setQuickSubtractProduct(product);
                                         setQuickSubtractAmount('');
                                       }}
@@ -1072,6 +1120,65 @@ export function InventoryProductManager({
                   disabled={!quickSubtractAmount || parseFloat(quickSubtractAmount) <= 0}
                 >
                   Odejmij
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* Quick Add Dialog */}
+          <Dialog open={!!quickAddProduct} onOpenChange={(open) => !open && resetQuickAdd()}>
+            <DialogContent className="sm:max-w-[400px]">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Plus className="w-5 h-5" />
+                  Dodaj do: {quickAddProduct?.product_name}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="p-3 bg-muted rounded-md">
+                  <div className="text-sm">
+                    <span className="text-muted-foreground">Aktualny stan: </span>
+                    <span className="font-medium">{quickAddProduct?.current_stock ?? 0} {quickAddProduct?.unit}</span>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="quick-add-amount">
+                    Ilość do dodania ({quickAddProduct?.unit})
+                  </Label>
+                  <Input
+                    id="quick-add-amount"
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    value={quickAddAmount}
+                    onChange={(e) => setQuickAddAmount(e.target.value)}
+                    placeholder="np. 5"
+                    autoFocus
+                  />
+                </div>
+                {quickAddAmount && parseFloat(quickAddAmount) > 0 && (
+                  <div className="p-3 bg-muted rounded-md text-sm">
+                    <strong>Nowy stan:</strong>{' '}
+                    {(() => {
+                      const current = quickAddProduct?.current_stock ?? 0;
+                      const amount = parseFloat(quickAddAmount) || 0;
+                      const newStock = current + amount;
+                      return (
+                        <>
+                          {current} {quickAddProduct?.unit} → <strong>{newStock.toFixed(2)} {quickAddProduct?.unit}</strong>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={resetQuickAdd}>Anuluj</Button>
+                <Button 
+                  onClick={handleQuickAdd} 
+                  disabled={!quickAddAmount || parseFloat(quickAddAmount) <= 0}
+                >
+                  Dodaj
                 </Button>
               </DialogFooter>
             </DialogContent>
