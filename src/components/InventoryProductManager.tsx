@@ -15,7 +15,6 @@ import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
 import { ManualGroupDialog } from './ManualGroupDialog';
 import { toast } from 'sonner';
-import { OnboardingTooltip } from '@/components/OnboardingTooltip';
 
 interface AggregatedInvoiceProduct {
   base_product: string;
@@ -611,17 +610,15 @@ export function InventoryProductManager({
         </CardHeader>
         <CardContent>
           {/* Search */}
-          <OnboardingTooltip step="search-product" side="bottom">
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Szukaj produktów..."
-                value={invoiceSearchQuery}
-                onChange={(e) => setInvoiceSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-          </OnboardingTooltip>
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Szukaj produktów..."
+              value={invoiceSearchQuery}
+              onChange={(e) => setInvoiceSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
 
           {loading ? (
             <div className="text-muted-foreground text-sm">Ładowanie...</div>

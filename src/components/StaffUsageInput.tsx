@@ -7,7 +7,6 @@ import { Users, Sparkles, Loader2, Check, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { StaffUsageEntry, LineItem } from '@/types/invoice';
-import { OnboardingTooltip } from '@/components/OnboardingTooltip';
 
 interface ParsedUsage {
   product_base: string;
@@ -110,15 +109,13 @@ export const StaffUsageInput = ({ onAddUsage, invoiceLineItems }: StaffUsageInpu
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <OnboardingTooltip step="add-usage" side="top">
-            <Textarea
-              placeholder="Opisz zużycie naturalnym językiem, np.: Zrobiliśmy dziś kotlety mielone z wieprzowiny dla personelu – zeszło około 5 kg"
-              value={userInput}
-              onChange={(e) => setUserInput(e.target.value)}
-              className="min-h-[100px] resize-none"
-              disabled={isProcessing}
-            />
-          </OnboardingTooltip>
+          <Textarea
+            placeholder="Opisz zużycie naturalnym językiem, np.: Zrobiliśmy dziś kotlety mielone z wieprzowiny dla personelu – zeszło około 5 kg"
+            value={userInput}
+            onChange={(e) => setUserInput(e.target.value)}
+            className="min-h-[100px] resize-none"
+            disabled={isProcessing}
+          />
           <p className="text-xs text-muted-foreground">
             Wpisz naturalnym językiem co zostało zużyte na posiłki pracownicze. 
             Ceny zostaną pobrane automatycznie z faktur.
@@ -225,15 +222,13 @@ export const StaffUsageInput = ({ onAddUsage, invoiceLineItems }: StaffUsageInpu
               >
                 Anuluj
               </Button>
-              <OnboardingTooltip step="save-usage" side="top">
-                <Button 
-                  onClick={handleConfirm}
-                  className="flex-1 gap-2"
-                >
-                  <Check className="w-4 h-4" />
-                  Potwierdź i dodaj
-                </Button>
-              </OnboardingTooltip>
+              <Button 
+                onClick={handleConfirm}
+                className="flex-1 gap-2"
+              >
+                <Check className="w-4 h-4" />
+                Potwierdź i dodaj
+              </Button>
             </div>
           </div>
         )}
