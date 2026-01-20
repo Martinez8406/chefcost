@@ -762,7 +762,7 @@ export function InventoryProductManager({
                   <TableRow>
                     <TableHead>Produkt</TableHead>
                     <TableHead className="text-right">Łączna ilość</TableHead>
-                    <TableHead className="text-right">Cena</TableHead>
+                    <TableHead className="text-right">Cena za szt/kg/l</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="w-[140px]">Akcje</TableHead>
                     <TableHead>Numer faktury</TableHead>
