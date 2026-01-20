@@ -23,6 +23,13 @@ interface AggregatedInvoiceProduct {
   invoice_count: number;
   total_weight_kg: number | null;
   total_pieces: number | null;
+  invoice_infos: InvoiceInfo[];
+}
+
+// Invoice info for display
+interface InvoiceInfo {
+  invoice_number: string | null;
+  created_at: string;
 }
 
 // Combined view: products from invoices with inventory data merged
@@ -34,6 +41,7 @@ interface CombinedProduct {
   total_quantity: number;
   unit: string;
   invoice_count: number;
+  invoice_infos: InvoiceInfo[]; // List of invoices containing this product
   inventory_id: string | null;
   status: 'red' | 'yellow' | 'ok' | 'none';
   current_stock: number | null;
@@ -152,6 +160,12 @@ export function InventoryProductManager({
             finalValue = parsed.value * item.package_weight;
           }
           
+          // Invoice info for this product
+          const invoiceInfo: InvoiceInfo = {
+            invoice_number: invoice.data.invoice_number,
+            created_at: invoice.createdAt.toISOString(),
+          };
+          
           const existing = productMap.get(normalizedName);
           if (existing) {
             // Aggregate all values
@@ -166,6 +180,13 @@ export function InventoryProductManager({
             if (pieces !== null) {
               existing.total_pieces = (existing.total_pieces || 0) + pieces;
             }
+            // Add invoice info if not already added (avoid duplicates for same invoice)
+            const alreadyHasInvoice = existing.invoice_infos.some(
+              info => info.invoice_number === invoiceInfo.invoice_number && info.created_at === invoiceInfo.created_at
+            );
+            if (!alreadyHasInvoice) {
+              existing.invoice_infos.push(invoiceInfo);
+            }
           } else {
             productMap.set(normalizedName, {
               base_product: productName,
@@ -174,6 +195,7 @@ export function InventoryProductManager({
               invoice_count: 1,
               total_weight_kg: weightKg,
               total_pieces: pieces,
+              invoice_infos: [invoiceInfo],
             });
           }
         }
@@ -226,6 +248,7 @@ export function InventoryProductManager({
       let mergedQuantity = 0;
       let mergedInvoiceCount = 0;
       const mergedNames: string[] = [];
+      let mergedInvoiceInfos: InvoiceInfo[] = [];
       
       // Find invoice product matching inventory name
       const directMatch = aggregatedInvoiceProducts.find(
@@ -241,6 +264,7 @@ export function InventoryProductManager({
         }
         mergedQuantity += directMatch.total_quantity;
         mergedInvoiceCount += directMatch.invoice_count;
+        mergedInvoiceInfos = [...mergedInvoiceInfos, ...directMatch.invoice_infos];
         addedInvoiceNames.add(normalizedInventoryName);
       }
       
@@ -259,6 +283,7 @@ export function InventoryProductManager({
           }
           mergedQuantity += aliasInvoiceProduct.total_quantity;
           mergedInvoiceCount += aliasInvoiceProduct.invoice_count;
+          mergedInvoiceInfos = [...mergedInvoiceInfos, ...aliasInvoiceProduct.invoice_infos];
           addedInvoiceNames.add(aliasNormalizedName);
         }
       });
@@ -271,6 +296,7 @@ export function InventoryProductManager({
         total_quantity: mergedQuantity,
         unit: invProduct.unit,
         invoice_count: mergedInvoiceCount,
+        invoice_infos: mergedInvoiceInfos,
         inventory_id: invProduct.id,
         status: invProduct.status,
         current_stock: invProduct.current_stock,
@@ -304,6 +330,7 @@ export function InventoryProductManager({
         total_quantity: invoiceProduct.total_quantity,
         unit: invoiceProduct.unit,
         invoice_count: invoiceProduct.invoice_count,
+        invoice_infos: invoiceProduct.invoice_infos,
         inventory_id: null,
         status: 'none',
         current_stock: null,
@@ -615,7 +642,7 @@ export function InventoryProductManager({
                     <TableHead className="text-right">Łączna ilość</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="w-[140px]">Akcje</TableHead>
-                    <TableHead className="text-right">Liczba faktur</TableHead>
+                    <TableHead>Numer faktury</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -729,9 +756,25 @@ export function InventoryProductManager({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
-                        {product.invoice_count > 0 ? (
-                          <Badge variant="secondary">{product.invoice_count}</Badge>
+                      <TableCell>
+                        {product.invoice_infos.length > 0 ? (
+                          <div className="flex flex-col gap-1 text-xs">
+                            {product.invoice_infos.slice(0, 3).map((info, idx) => (
+                              <div key={idx} className="flex flex-col">
+                                <span className="font-medium">
+                                  {info.invoice_number || 'Brak numeru'}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  {new Date(info.created_at).toLocaleDateString('pl-PL')}
+                                </span>
+                              </div>
+                            ))}
+                            {product.invoice_infos.length > 3 && (
+                              <span className="text-muted-foreground">
+                                +{product.invoice_infos.length - 3} więcej
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
