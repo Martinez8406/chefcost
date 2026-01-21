@@ -15,6 +15,7 @@ import { ProductAlias } from '@/hooks/useProductAliases';
 import { InvoiceEntry } from '@/types/invoice';
 import { ManualGroupDialog } from './ManualGroupDialog';
 import { toast } from 'sonner';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface AggregatedInvoiceProduct {
   base_product: string;
@@ -112,6 +113,7 @@ export function InventoryProductManager({
   onDeleteAlias,
   onClearAll,
 }: InventoryProductManagerProps) {
+  const { t } = useLanguage();
   const [isClearingAll, setIsClearingAll] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isSubtractDialogOpen, setIsSubtractDialogOpen] = useState(false);
@@ -430,29 +432,29 @@ export function InventoryProductManager({
     const redThreshold = parseFloat(formData.red_threshold);
 
     if (!formData.product_name.trim()) {
-      toast.error('Podaj nazwę produktu');
+      toast.error(t('enterProductName'));
       return false;
     }
 
     if (isNaN(currentStock) || currentStock < 0) {
-      toast.error('Podaj prawidłowy stan magazynowy');
+      toast.error(t('enterValidStock'));
       return false;
     }
 
     if (isNaN(yellowThreshold) || yellowThreshold < 0) {
-      toast.error('Próg żółty musi być >= 0');
+      toast.error(t('yellowMustBeGreater'));
       return false;
     }
 
     if (isNaN(redThreshold) || redThreshold < 0) {
-      toast.error('Próg czerwony musi być >= 0');
+      toast.error(t('redMustBeGreater'));
       return false;
     }
 
     // Allow 0/0 to disable alerts, otherwise yellow must be > red
     const bothZero = yellowThreshold === 0 && redThreshold === 0;
     if (!bothZero && yellowThreshold <= redThreshold) {
-      toast.error('Próg żółty musi być większy od progu czerwonego (lub oba 0, aby wyłączyć alerty)');
+      toast.error(t('yellowMustBeHigher'));
       return false;
     }
 
@@ -478,7 +480,7 @@ export function InventoryProductManager({
 
   const handleAddFromCombined = (product: CombinedProduct) => {
     if (product.inventory_id) {
-      toast.error('Produkt już istnieje w magazynie');
+      toast.error(t('productAlreadyExists'));
       return;
     }
     
@@ -550,19 +552,19 @@ export function InventoryProductManager({
     const { selectedProductId, amount } = subtractFormData;
     
     if (!selectedProductId) {
-      toast.error('Wybierz produkt');
+      toast.error(t('selectProduct'));
       return;
     }
     
     const amountValue = parseFloat(amount);
     if (isNaN(amountValue) || amountValue <= 0) {
-      toast.error('Podaj prawidłową ilość do odjęcia');
+      toast.error(t('enterValidAmount'));
       return;
     }
     
     const product = products.find(p => p.id === selectedProductId);
     if (!product) {
-      toast.error('Nie znaleziono produktu');
+      toast.error(t('productNotFound'));
       return;
     }
     
@@ -572,27 +574,27 @@ export function InventoryProductManager({
       current_stock: newStock,
     });
     
-    toast.success(`Odjęto ${amountValue} ${product.unit} z "${product.product_name}". Nowy stan: ${newStock} ${product.unit}`);
+    toast.success(`${t('subtracted')} ${amountValue} ${product.unit} "${product.product_name}". ${t('newStock')}: ${newStock} ${product.unit}`);
     resetSubtractForm();
     setIsSubtractDialogOpen(false);
   };
 
   const handleQuickSubtract = async () => {
     if (!quickSubtractProduct || !quickSubtractProduct.inventory_id) {
-      toast.error('Błąd: brak produktu');
+      toast.error(t('errorNoProduct'));
       return;
     }
     
     const amountValue = parseFloat(quickSubtractAmount);
     if (isNaN(amountValue) || amountValue <= 0) {
-      toast.error('Podaj prawidłową ilość do odjęcia');
+      toast.error(t('enterValidAmount'));
       return;
     }
     
     // Get the current product from products array to have the latest current_stock value
     const inventoryProduct = products.find(p => p.id === quickSubtractProduct.inventory_id);
     if (!inventoryProduct) {
-      toast.error('Nie znaleziono produktu w magazynie');
+      toast.error(t('productNotFound'));
       return;
     }
     
@@ -618,26 +620,26 @@ export function InventoryProductManager({
     
     console.log('[QuickSubtract] Update result:', result);
     
-    toast.success(`Odjęto ${amountValue} ${quickSubtractProduct.unit} z "${quickSubtractProduct.product_name}". Efektywny stan: ${newEffectiveTotal.toFixed(2)} ${quickSubtractProduct.unit}`);
+    toast.success(`${t('subtracted')} ${amountValue} ${quickSubtractProduct.unit} "${quickSubtractProduct.product_name}". ${t('effectiveStock')}: ${newEffectiveTotal.toFixed(2)} ${quickSubtractProduct.unit}`);
     resetQuickSubtract();
   };
 
   const handleQuickAdd = async () => {
     if (!quickAddProduct || !quickAddProduct.inventory_id) {
-      toast.error('Błąd: brak produktu');
+      toast.error(t('errorNoProduct'));
       return;
     }
     
     const amountValue = parseFloat(quickAddAmount);
     if (isNaN(amountValue) || amountValue <= 0) {
-      toast.error('Podaj prawidłową ilość do dodania');
+      toast.error(t('enterValidAmount'));
       return;
     }
     
     // Get the current product from products array to have the latest current_stock value
     const inventoryProduct = products.find(p => p.id === quickAddProduct.inventory_id);
     if (!inventoryProduct) {
-      toast.error('Nie znaleziono produktu w magazynie');
+      toast.error(t('productNotFound'));
       return;
     }
     
@@ -653,22 +655,22 @@ export function InventoryProductManager({
       current_stock: newStockCorrection,
     });
     
-    toast.success(`Dodano ${amountValue} ${quickAddProduct.unit} do "${quickAddProduct.product_name}". Efektywny stan: ${newEffectiveTotal.toFixed(2)} ${quickAddProduct.unit}`);
+    toast.success(`${t('added')} ${amountValue} ${quickAddProduct.unit} "${quickAddProduct.product_name}". ${t('effectiveStock')}: ${newEffectiveTotal.toFixed(2)} ${quickAddProduct.unit}`);
     resetQuickAdd();
   };
 
   const getStatusBadge = (status: 'red' | 'yellow' | 'ok' | 'none' | undefined | null) => {
     switch (status) {
       case 'red':
-        return <Badge variant="destructive">Krytyczny</Badge>;
+        return <Badge variant="destructive">{t('critical')}</Badge>;
       case 'yellow':
-        return <Badge className="bg-amber-500 text-white hover:bg-amber-600">Niski</Badge>;
+        return <Badge className="bg-amber-500 text-white hover:bg-amber-600">{t('low')}</Badge>;
       case 'ok':
-        return <Badge variant="secondary" className="bg-green-100 text-green-800">OK</Badge>;
+        return <Badge variant="secondary" className="bg-green-100 text-green-800">{t('ok')}</Badge>;
       case 'none':
-        return <Badge variant="outline" className="text-muted-foreground">Nieznany</Badge>;
+        return <Badge variant="outline" className="text-muted-foreground">{t('unknown')}</Badge>;
       default:
-        return <Badge variant="outline" className="text-muted-foreground">Nieznany</Badge>;
+        return <Badge variant="outline" className="text-muted-foreground">{t('unknown')}</Badge>;
     }
   };
 
@@ -682,10 +684,10 @@ export function InventoryProductManager({
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Package className="w-5 h-5" />
-                Magazyn
+                {t('inventory')}
               </CardTitle>
               <CardDescription>
-                Zarządzaj stanami magazynowymi i progami alertów
+                {t('manageInventoryDesc')}
               </CardDescription>
             </div>
             <div className="flex gap-2">
@@ -699,22 +701,21 @@ export function InventoryProductManager({
                       disabled={isClearingAll}
                     >
                       <Trash2 className="w-4 h-4" />
-                      Wyczyść magazyn
+                      {t('clearInventory')}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle className="flex items-center gap-2">
                         <AlertTriangle className="w-5 h-5 text-destructive" />
-                        Wyczyść cały magazyn?
+                        {t('clearInventoryConfirm')}
                       </AlertDialogTitle>
                       <AlertDialogDescription>
-                        Ta operacja usunie <strong>wszystkie produkty magazynowe</strong> ({products.length}) oraz ich aliasy.
-                        Dane z faktur pozostaną nienaruszone. Tej operacji nie można cofnąć.
+                        {t('clearInventoryDesc')} ({products.length})
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Anuluj</AlertDialogCancel>
+                      <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                       <AlertDialogAction
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         onClick={async () => {
@@ -726,7 +727,7 @@ export function InventoryProductManager({
                           }
                         }}
                       >
-                        {isClearingAll ? 'Usuwanie...' : 'Wyczyść wszystko'}
+                        {isClearingAll ? t('deleting') : t('clearAll')}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -739,25 +740,25 @@ export function InventoryProductManager({
                 onClick={() => setIsGroupDialogOpen(true)}
               >
                 <Link2 className="w-4 h-4" />
-                Grupy
+                {t('groups')}
               </Button>
               <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" className="gap-2">
                     <Plus className="w-4 h-4" />
-                    Dodaj produkt
+                    {t('addProduct')}
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Edytuj produkt</DialogTitle>
+                    <DialogTitle>{t('editProduct')}</DialogTitle>
                   </DialogHeader>
-                  <ProductForm formData={formData} setFormData={setFormData} />
+                  <ProductForm formData={formData} setFormData={setFormData} t={t} />
                   <DialogFooter>
                     <DialogClose asChild>
-                      <Button variant="outline" onClick={resetForm}>Anuluj</Button>
+                      <Button variant="outline" onClick={resetForm}>{t('cancel')}</Button>
                     </DialogClose>
-                    <Button onClick={handleAdd}>Dodaj</Button>
+                    <Button onClick={handleAdd}>{t('add')}</Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
@@ -769,7 +770,7 @@ export function InventoryProductManager({
           <div className="relative mb-4">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Szukaj produktów..."
+              placeholder={t('searchProducts')}
               value={invoiceSearchQuery}
               onChange={(e) => setInvoiceSearchQuery(e.target.value)}
               className="pl-10"
@@ -777,29 +778,29 @@ export function InventoryProductManager({
           </div>
 
           {loading ? (
-            <div className="text-muted-foreground text-sm">Ładowanie...</div>
+            <div className="text-muted-foreground text-sm">{t('loading')}</div>
           ) : combinedProducts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
-              <p>Brak produktów</p>
-              <p className="text-sm">Dodaj faktury lub produkty ręcznie</p>
+              <p>{t('noProducts')}</p>
+              <p className="text-sm">{t('addInvoicesOrProducts')}</p>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="text-center py-6 text-muted-foreground">
               <Search className="w-10 h-10 mx-auto mb-2 opacity-50" />
-              <p>Nie znaleziono produktów</p>
+              <p>{t('productsNotFound')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Produkt</TableHead>
-                    <TableHead className="text-right">Łączna ilość</TableHead>
-                    <TableHead className="text-right">Cena za szt/kg/l</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-[140px]">Akcje</TableHead>
-                    <TableHead>Numer faktury</TableHead>
+                    <TableHead>{t('product')}</TableHead>
+                    <TableHead className="text-right">{t('totalQuantity')}</TableHead>
+                    <TableHead className="text-right">{t('pricePerUnit')}</TableHead>
+                    <TableHead>{t('status')}</TableHead>
+                    <TableHead className="w-[140px]">{t('actions')}</TableHead>
+                    <TableHead>{t('invoiceNumber')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -810,7 +811,7 @@ export function InventoryProductManager({
                           <span>{product.product_name}</span>
                           {product.merged_names.length > 0 && (
                             <Badge variant="outline" className="gap-1 text-xs">
-                              {product.merged_names.length} połączonych
+                              {product.merged_names.length} {t('linked')}
                             </Badge>
                           )}
                         </div>
@@ -867,12 +868,12 @@ export function InventoryProductManager({
                                         const alertsDisabled = product.yellow_threshold === 0 && product.red_threshold === 0;
                                         if (alertsDisabled) {
                                           // Enable alerts with default values
-                                          onUpdate(product.inventory_id!, { yellow_threshold: 10, red_threshold: 5 });
-                                          toast.success('Alerty włączone');
+                                        onUpdate(product.inventory_id!, { yellow_threshold: 10, red_threshold: 5 });
+                                          toast.success(t('alertsEnabled'));
                                         } else {
                                           // Disable alerts
                                           onUpdate(product.inventory_id!, { yellow_threshold: 0, red_threshold: 0 });
-                                          toast.success('Alerty wyłączone');
+                                          toast.success(t('alertsDisabled'));
                                         }
                                       }}
                                     >
@@ -885,8 +886,8 @@ export function InventoryProductManager({
                                   </TooltipTrigger>
                                   <TooltipContent>
                                     {product.yellow_threshold === 0 && product.red_threshold === 0 
-                                      ? 'Włącz alerty' 
-                                      : 'Wyłącz alerty'}
+                                      ? t('enableAlerts') 
+                                      : t('disableAlerts')}
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
@@ -904,7 +905,7 @@ export function InventoryProductManager({
                                       <Plus className="w-4 h-4 text-muted-foreground" />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>Dodaj ilość</TooltipContent>
+                                  <TooltipContent>{t('addQuantity')}</TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
                               <TooltipProvider>
@@ -921,7 +922,7 @@ export function InventoryProductManager({
                                       <Minus className="w-4 h-4 text-muted-foreground" />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent>Odejmij ilość</TooltipContent>
+                                  <TooltipContent>{t('subtractQuantity')}</TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
                               <Button
@@ -948,7 +949,7 @@ export function InventoryProductManager({
                                 onClick={() => handleAddFromCombined(product)}
                               >
                                 <ArrowRight className="w-3 h-3" />
-                                Edytuj
+                                {t('edit')}
                               </Button>
                             </>
                           )}
@@ -960,7 +961,7 @@ export function InventoryProductManager({
                             {product.invoice_infos.slice(0, 3).map((info, idx) => (
                               <div key={idx} className="flex flex-col">
                                 <span className="font-medium">
-                                  {info.invoice_number || 'Brak numeru'}
+                                  {info.invoice_number || t('noNumber')}
                                 </span>
                                 <span className="text-muted-foreground">
                                   {new Date(info.created_at).toLocaleDateString('pl-PL')}
@@ -969,7 +970,7 @@ export function InventoryProductManager({
                             ))}
                             {product.invoice_infos.length > 3 && (
                               <span className="text-muted-foreground">
-                                +{product.invoice_infos.length - 3} więcej
+                                +{product.invoice_infos.length - 3} {t('more')}
                               </span>
                             )}
                           </div>
@@ -985,7 +986,7 @@ export function InventoryProductManager({
               {filteredProducts.length > 0 && (totalFilteredQuantity.totalWeightKg > 0 || totalFilteredQuantity.totalPieces > 0) && (
                 <div className="flex justify-end pt-3 pr-4 border-t">
                   <div className="text-sm font-medium text-muted-foreground">
-                    Suma:{' '}
+                    {t('sum')}:{' '}
                     {totalFilteredQuantity.totalWeightKg > 0 && (
                       <span className="font-semibold text-foreground">
                         {totalFilteredQuantity.totalWeightKg.toFixed(2)} kg
@@ -1009,14 +1010,14 @@ export function InventoryProductManager({
           <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Edytuj produkt</DialogTitle>
+                <DialogTitle>{t('editProduct')}</DialogTitle>
               </DialogHeader>
-              <ProductForm formData={formData} setFormData={setFormData} />
+              <ProductForm formData={formData} setFormData={setFormData} t={t} />
               <DialogFooter>
                 <Button variant="outline" onClick={() => { resetForm(); setEditingProduct(null); }}>
-                  Anuluj
+                  {t('cancel')}
                 </Button>
-                <Button onClick={handleUpdate}>Zapisz</Button>
+                <Button onClick={handleUpdate}>{t('save')}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -1027,19 +1028,19 @@ export function InventoryProductManager({
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Minus className="w-5 h-5" />
-                  Odejmij od: {quickSubtractProduct?.product_name}
+                  {t('subtractFrom')}: {quickSubtractProduct?.product_name}
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="p-3 bg-muted rounded-md">
                   <div className="text-sm">
-                    <span className="text-muted-foreground">Aktualny stan: </span>
+                    <span className="text-muted-foreground">{t('currentStock')}: </span>
                     <span className="font-medium">{quickSubtractProduct?.current_stock ?? 0} {quickSubtractProduct?.unit}</span>
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="quick-subtract-amount">
-                    Ilość do odjęcia ({quickSubtractProduct?.unit})
+                    {t('amountToSubtract')} ({quickSubtractProduct?.unit})
                   </Label>
                   <Input
                     id="quick-subtract-amount"
@@ -1054,7 +1055,7 @@ export function InventoryProductManager({
                 </div>
                 {quickSubtractAmount && parseFloat(quickSubtractAmount) > 0 && (
                   <div className="p-3 bg-muted rounded-md text-sm">
-                    <strong>Nowy stan:</strong>{' '}
+                    <strong>{t('newStock')}:</strong>{' '}
                     {(() => {
                       const current = quickSubtractProduct?.current_stock ?? 0;
                       const amount = parseFloat(quickSubtractAmount) || 0;
@@ -1069,12 +1070,12 @@ export function InventoryProductManager({
                 )}
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={resetQuickSubtract}>Anuluj</Button>
+                <Button variant="outline" onClick={resetQuickSubtract}>{t('cancel')}</Button>
                 <Button 
                   onClick={handleQuickSubtract} 
                   disabled={!quickSubtractAmount || parseFloat(quickSubtractAmount) <= 0}
                 >
-                  Odejmij
+                  {t('subtract')}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1086,19 +1087,19 @@ export function InventoryProductManager({
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Plus className="w-5 h-5" />
-                  Dodaj do: {quickAddProduct?.product_name}
+                  {t('addTo')}: {quickAddProduct?.product_name}
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="p-3 bg-muted rounded-md">
                   <div className="text-sm">
-                    <span className="text-muted-foreground">Aktualny stan: </span>
+                    <span className="text-muted-foreground">{t('currentStock')}: </span>
                     <span className="font-medium">{quickAddProduct?.current_stock ?? 0} {quickAddProduct?.unit}</span>
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="quick-add-amount">
-                    Ilość do dodania ({quickAddProduct?.unit})
+                    {t('amountToAdd')} ({quickAddProduct?.unit})
                   </Label>
                   <Input
                     id="quick-add-amount"
@@ -1113,7 +1114,7 @@ export function InventoryProductManager({
                 </div>
                 {quickAddAmount && parseFloat(quickAddAmount) > 0 && (
                   <div className="p-3 bg-muted rounded-md text-sm">
-                    <strong>Nowy stan:</strong>{' '}
+                    <strong>{t('newStock')}:</strong>{' '}
                     {(() => {
                       const current = quickAddProduct?.current_stock ?? 0;
                       const amount = parseFloat(quickAddAmount) || 0;
@@ -1128,12 +1129,12 @@ export function InventoryProductManager({
                 )}
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={resetQuickAdd}>Anuluj</Button>
+                <Button variant="outline" onClick={resetQuickAdd}>{t('cancel')}</Button>
                 <Button 
                   onClick={handleQuickAdd} 
                   disabled={!quickAddAmount || parseFloat(quickAddAmount) <= 0}
                 >
-                  Dodaj
+                  {t('add')}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1170,24 +1171,25 @@ interface ProductFormProps {
     yellow_threshold: string;
     red_threshold: string;
   }>>;
+  t: (key: any) => string;
 }
 
-function ProductForm({ formData, setFormData }: ProductFormProps) {
+function ProductForm({ formData, setFormData, t }: ProductFormProps) {
   return (
     <div className="space-y-4 py-4">
       <div className="space-y-2">
-        <Label htmlFor="product_name">Nazwa produktu</Label>
+        <Label htmlFor="product_name">{t('productName')}</Label>
         <Input
           id="product_name"
           value={formData.product_name}
           onChange={(e) => setFormData((prev) => ({ ...prev, product_name: e.target.value }))}
-          placeholder="np. Jabłka"
+          placeholder={t('exampleProduct')}
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="unit">Jednostka</Label>
+          <Label htmlFor="unit">{t('unit')}</Label>
           <Select
             value={formData.unit}
             onValueChange={(val) => setFormData((prev) => ({ ...prev, unit: val as 'kg' | 'szt' | 'l' }))}
@@ -1206,7 +1208,7 @@ function ProductForm({ formData, setFormData }: ProductFormProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="current_stock">Aktualny stan</Label>
+          <Label htmlFor="current_stock">{t('currentStock')}</Label>
           <Input
             id="current_stock"
             type="number"
@@ -1223,7 +1225,7 @@ function ProductForm({ formData, setFormData }: ProductFormProps) {
         <div className="space-y-2">
           <Label htmlFor="yellow_threshold" className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-amber-500" />
-            Próg żółty
+            {t('yellowThreshold')}
           </Label>
           <Input
             id="yellow_threshold"
@@ -1239,7 +1241,7 @@ function ProductForm({ formData, setFormData }: ProductFormProps) {
         <div className="space-y-2">
           <Label htmlFor="red_threshold" className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-red-500" />
-            Próg czerwony
+            {t('redThreshold')}
           </Label>
           <Input
             id="red_threshold"
@@ -1254,7 +1256,7 @@ function ProductForm({ formData, setFormData }: ProductFormProps) {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Próg żółty musi być większy od czerwonego. Ustaw oba na 0, aby wyłączyć alerty.
+        {t('thresholdHint')}
       </p>
     </div>
   );
