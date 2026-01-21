@@ -21,6 +21,7 @@ export const translations = {
     
     // Buttons
     extract: 'Wyodrębnij',
+    extractData: 'Wyodrębnij dane',
     addToMonth: 'Dodaj do miesiąca',
     clear: 'Wyczyść',
     save: 'Zapisz',
@@ -107,6 +108,24 @@ export const translations = {
     password: 'Hasło',
     loggedOut: 'Wylogowano',
     logoutError: 'Błąd podczas wylogowania',
+    
+    // Index page
+    heroDescription: 'Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. Oblicz Food Cost za dany miesiąc.',
+    extractedData: 'Wyodrębnione dane',
+    table: 'Tabela',
+    json: 'JSON',
+    multiPage: 'Wielostronicowe',
+    multiPageDesc: 'Dodaj wiele zdjęć jednego dokumentu',
+    multiLang: 'Wielojęzyczne',
+    multiLangDesc: 'Obsługuje faktury polskie i angielskie',
+    smartParsing: 'Inteligentne parsowanie',
+    smartParsingDesc: 'Wyciąga końcową kwotę brutto',
+    invoiceDetails: 'Szczegóły faktury',
+    selectInvoiceToViewDetails: 'Wybierz fakturę z listy, aby zobaczyć szczegóły',
+    invoiceAdded: 'Faktura dodana do listy',
+    dataExtracted: 'Dane zostały wyodrębnione!',
+    processingError: 'Błąd podczas przetwarzania dokumentu',
+    errorOccurred: 'Wystąpił błąd podczas przetwarzania',
   },
   
   en: {
@@ -131,6 +150,7 @@ export const translations = {
     
     // Buttons
     extract: 'Extract',
+    extractData: 'Extract data',
     addToMonth: 'Add to month',
     clear: 'Clear',
     save: 'Save',
@@ -217,6 +237,24 @@ export const translations = {
     password: 'Password',
     loggedOut: 'Logged out',
     logoutError: 'Logout error',
+    
+    // Index page
+    heroDescription: 'Upload invoices from suppliers and automatically extract structured data. Calculate Food Cost for a given month.',
+    extractedData: 'Extracted data',
+    table: 'Table',
+    json: 'JSON',
+    multiPage: 'Multi-page',
+    multiPageDesc: 'Add multiple images of one document',
+    multiLang: 'Multilingual',
+    multiLangDesc: 'Supports Polish and English invoices',
+    smartParsing: 'Smart parsing',
+    smartParsingDesc: 'Extracts the final gross amount',
+    invoiceDetails: 'Invoice details',
+    selectInvoiceToViewDetails: 'Select an invoice from the list to view details',
+    invoiceAdded: 'Invoice added to list',
+    dataExtracted: 'Data has been extracted!',
+    processingError: 'Error processing document',
+    errorOccurred: 'An error occurred during processing',
   },
   
   uk: {
@@ -241,6 +279,7 @@ export const translations = {
     
     // Buttons
     extract: 'Витягти',
+    extractData: 'Витягти дані',
     addToMonth: 'Додати до місяця',
     clear: 'Очистити',
     save: 'Зберегти',
@@ -327,6 +366,24 @@ export const translations = {
     password: 'Пароль',
     loggedOut: 'Вийшли з системи',
     logoutError: 'Помилка виходу',
+    
+    // Index page
+    heroDescription: 'Завантажте накладні від постачальників та автоматично витягніть структуровані дані. Розрахуйте Food Cost за обраний місяць.',
+    extractedData: 'Витягнуті дані',
+    table: 'Таблиця',
+    json: 'JSON',
+    multiPage: 'Багатосторінкові',
+    multiPageDesc: 'Додайте кілька зображень одного документа',
+    multiLang: 'Багатомовні',
+    multiLangDesc: 'Підтримує польські та англійські накладні',
+    smartParsing: 'Розумний парсинг',
+    smartParsingDesc: 'Витягує кінцеву суму брутто',
+    invoiceDetails: 'Деталі накладної',
+    selectInvoiceToViewDetails: 'Виберіть накладну зі списку, щоб побачити деталі',
+    invoiceAdded: 'Накладну додано до списку',
+    dataExtracted: 'Дані витягнуто!',
+    processingError: 'Помилка обробки документа',
+    errorOccurred: 'Сталася помилка під час обробки',
   },
 } as const;
 
