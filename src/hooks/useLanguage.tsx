@@ -12,13 +12,16 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const LANGUAGE_STORAGE_KEY = 'chefcost-language';
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
+  const [language, setLanguageState] = useState<Language>('pl');
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  useEffect(() => {
     const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
     if (stored && (stored === 'pl' || stored === 'en' || stored === 'uk')) {
-      return stored as Language;
+      setLanguageState(stored as Language);
     }
-    return 'pl';
-  });
+    setIsInitialized(true);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
