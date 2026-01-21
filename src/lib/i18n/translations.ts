@@ -18,6 +18,15 @@ export const translations = {
     addInvoiceOrReceipt: 'Dodaj fakturę lub paragon tutaj',
     dragAndDrop: 'Przeciągnij i upuść pliki lub kliknij, aby wybrać',
     supportedFormats: 'Obsługiwane formaty: PDF, JPG, PNG',
+    orClickToBrowse: 'lub kliknij, aby przeglądać • PDF, PNG, JPG',
+    addMultiplePages: 'Możesz dodać wiele stron jednego dokumentu',
+    file: 'plik',
+    files234: 'pliki',
+    files5plus: 'plików',
+    total: 'Łącznie',
+    addPages: 'Dodaj strony',
+    processingDocument: 'Przetwarzanie dokumentu...',
+    removeFile: 'Usuń plik',
     
     // Buttons
     extract: 'Wyodrębnij',
@@ -147,6 +156,15 @@ export const translations = {
     addInvoiceOrReceipt: 'Add invoice or receipt here',
     dragAndDrop: 'Drag and drop files or click to select',
     supportedFormats: 'Supported formats: PDF, JPG, PNG',
+    orClickToBrowse: 'or click to browse • PDF, PNG, JPG',
+    addMultiplePages: 'You can add multiple pages of one document',
+    file: 'file',
+    files234: 'files',
+    files5plus: 'files',
+    total: 'Total',
+    addPages: 'Add pages',
+    processingDocument: 'Processing document...',
+    removeFile: 'Remove file',
     
     // Buttons
     extract: 'Extract',
@@ -276,6 +294,15 @@ export const translations = {
     addInvoiceOrReceipt: 'Додайте накладну або чек сюди',
     dragAndDrop: 'Перетягніть файли або натисніть для вибору',
     supportedFormats: 'Підтримувані формати: PDF, JPG, PNG',
+    orClickToBrowse: 'або натисніть для перегляду • PDF, PNG, JPG',
+    addMultiplePages: 'Можна додати кілька сторінок одного документа',
+    file: 'файл',
+    files234: 'файли',
+    files5plus: 'файлів',
+    total: 'Всього',
+    addPages: 'Додати сторінки',
+    processingDocument: 'Обробка документа...',
+    removeFile: 'Видалити файл',
     
     // Buttons
     extract: 'Витягти',
