@@ -744,26 +744,6 @@ export function InventoryProductManager({
                 <Link2 className="w-4 h-4" />
                 {t('groups')}
               </Button>
-              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button size="sm" className="gap-2">
-                    <Plus className="w-4 h-4" />
-                    {t('addProduct')}
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{t('editProduct')}</DialogTitle>
-                  </DialogHeader>
-                  <ProductForm formData={formData} setFormData={setFormData} t={t} />
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="outline" onClick={resetForm}>{t('cancel')}</Button>
-                    </DialogClose>
-                    <Button onClick={handleAdd}>{t('add')}</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
             </div>
           </div>
         </CardHeader>
