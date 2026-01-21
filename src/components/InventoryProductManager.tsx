@@ -1016,7 +1016,7 @@ export function InventoryProductManager({
               <DialogHeader>
                 <DialogTitle>{t('editProduct')}</DialogTitle>
               </DialogHeader>
-              <ProductForm formData={formData} setFormData={setFormData} t={t} />
+              <ProductForm formData={formData} setFormData={setFormData} t={t} isEditMode={true} />
               <DialogFooter>
                 <Button variant="outline" onClick={() => { resetForm(); setEditingProduct(null); }}>
                   {t('cancel')}
@@ -1188,20 +1188,23 @@ interface ProductFormProps {
     red_threshold: string;
   }>>;
   t: (key: any) => string;
+  isEditMode?: boolean;
 }
 
-function ProductForm({ formData, setFormData, t }: ProductFormProps) {
+function ProductForm({ formData, setFormData, t, isEditMode = false }: ProductFormProps) {
   return (
     <div className="space-y-4 py-4">
-      <div className="space-y-2">
-        <Label htmlFor="product_name">{t('productName')}</Label>
-        <Input
-          id="product_name"
-          value={formData.product_name}
-          onChange={(e) => setFormData((prev) => ({ ...prev, product_name: e.target.value }))}
-          placeholder={t('exampleProduct')}
-        />
-      </div>
+      {!isEditMode && (
+        <div className="space-y-2">
+          <Label htmlFor="product_name">{t('productName')}</Label>
+          <Input
+            id="product_name"
+            value={formData.product_name}
+            onChange={(e) => setFormData((prev) => ({ ...prev, product_name: e.target.value }))}
+            placeholder={t('exampleProduct')}
+          />
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="unit">{t('unit')}</Label>
