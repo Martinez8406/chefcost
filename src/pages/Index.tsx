@@ -27,11 +27,13 @@ import { useStaffUsages } from '@/hooks/useStaffUsages';
 import { useInventoryProducts } from '@/hooks/useInventoryProducts';
 import { useProductAliases } from '@/hooks/useProductAliases';
 import { useStockGroups } from '@/hooks/useStockGroups';
+import { useLanguage } from '@/hooks/useLanguage';
 import { analyzePriceChanges } from '@/lib/priceAlertAnalyzer';
 import logo from '@/assets/logo.png';
 
 const Index = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const {
     user,
     loading: authLoading
@@ -208,7 +210,7 @@ const Index = () => {
       });
       if (error) {
         console.error('Edge function error:', error);
-        toast.error('Błąd podczas przetwarzania dokumentu');
+        toast.error(t('processingError'));
         return;
       }
       if (data?.error) {
@@ -220,15 +222,15 @@ const Index = () => {
         const extractedData = data.data as ExtractedInvoiceData;
         setCurrentExtractedData(extractedData);
         setCurrentPageCount(selectedFiles.length);
-        toast.success('Dane zostały wyodrębnione!');
+        toast.success(t('dataExtracted'));
       }
     } catch (err) {
       console.error('Error extracting invoice:', err);
-      toast.error('Wystąpił błąd podczas przetwarzania');
+      toast.error(t('errorOccurred'));
     } finally {
       setIsProcessing(false);
     }
-  }, [selectedFiles]);
+  }, [selectedFiles, t]);
   const handleAddToMonth = useCallback(async () => {
     if (!currentExtractedData) return;
     const newInvoice = await addInvoice(currentExtractedData, currentPageCount);
@@ -236,9 +238,9 @@ const Index = () => {
       setSelectedInvoiceId(newInvoice.id);
       setActiveTab('invoices');
       handleClear();
-      toast.success('Faktura dodana do listy');
+      toast.success(t('invoiceAdded'));
     }
-  }, [currentExtractedData, currentPageCount, handleClear, addInvoice]);
+  }, [currentExtractedData, currentPageCount, handleClear, addInvoice, t]);
   const handleSelectInvoice = useCallback((invoice: InvoiceEntry) => {
     setSelectedInvoiceId(invoice.id);
   }, []);
@@ -287,8 +289,7 @@ const Index = () => {
           <div className="text-center max-w-2xl mx-auto">
             <img src={logo} alt="ChefCost" className="h-24 sm:h-[7.8rem] w-auto mx-auto mb-4" />
             <p className="text-muted-foreground">
-              Prześlij faktury od dostawców i automatycznie wyodrębnij uporządkowane dane. 
-              Oblicz Food Cost za dany miesiąc.
+              {t('heroDescription')}
             </p>
           </div>
 
@@ -302,32 +303,32 @@ const Index = () => {
             <TabsList className="flex flex-wrap justify-center gap-1 h-auto p-2 max-w-4xl mx-auto md:grid md:grid-cols-7">
               <TabsTrigger value="upload" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Nowa faktura</span>
+                <span className="whitespace-nowrap">{t('newInvoice')}</span>
               </TabsTrigger>
               <TabsTrigger value="invoices" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Lista ({filteredInvoices.length})</span>
+                <span className="whitespace-nowrap">{t('list')} ({filteredInvoices.length})</span>
               </TabsTrigger>
               <TabsTrigger value="staff" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Personel</span>
+                <span className="whitespace-nowrap">{t('staff')}</span>
               </TabsTrigger>
               <TabsTrigger value="foodcost" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <PieChart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Food Cost</span>
+                <span className="whitespace-nowrap">{t('foodCost')}</span>
               </TabsTrigger>
               <TabsTrigger value="alerts" className={`gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2 ${alertTabStatus === 'red' ? 'data-[state=inactive]:text-red-600 data-[state=inactive]:bg-red-50 dark:data-[state=inactive]:bg-red-950/30' : alertTabStatus === 'yellow' ? 'data-[state=inactive]:text-amber-600 data-[state=inactive]:bg-amber-50 dark:data-[state=inactive]:bg-amber-950/30' : ''}`}>
                 <AlertTriangle className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${alertTabStatus === 'red' ? 'text-red-600' : alertTabStatus === 'yellow' ? 'text-amber-500' : ''}`} />
-                <span className="whitespace-nowrap">Alerty</span>
+                <span className="whitespace-nowrap">{t('alerts')}</span>
                 {alertTabStatus !== 'none' && <span className={`ml-1 w-2 h-2 rounded-full ${alertTabStatus === 'red' ? 'bg-red-500' : 'bg-amber-500'}`} />}
               </TabsTrigger>
               <TabsTrigger value="inventory" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Magazyn</span>
+                <span className="whitespace-nowrap">{t('inventory')}</span>
               </TabsTrigger>
               <TabsTrigger value="groups" className="gap-1.5 text-xs sm:text-sm px-2 sm:px-3 py-1.5 sm:py-2">
                 <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="whitespace-nowrap">Grupy</span>
+                <span className="whitespace-nowrap">{t('groups')}</span>
               </TabsTrigger>
             </TabsList>
 
@@ -338,7 +339,7 @@ const Index = () => {
               {selectedFiles.length > 0 && !currentExtractedData && !isProcessing && <div className="flex justify-center animate-fade-in">
                   <Button size="lg" onClick={handleExtract} className="gap-2 gradient-primary hover:opacity-90 transition-opacity shadow-elevated">
                     <Sparkles className="w-5 h-5" />
-                    Wyodrębnij dane
+                    {t('extractData')}
                   </Button>
                 </div>}
 
@@ -347,14 +348,14 @@ const Index = () => {
                   <MultiPageNotice pageCount={currentPageCount} />
                   
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-semibold text-foreground">Wyodrębnione dane</h3>
+                    <h3 className="text-xl font-semibold text-foreground">{t('extractedData')}</h3>
                     <div className="flex gap-2">
                       <Button variant="outline" onClick={handleClear}>
-                        Anuluj
+                        {t('cancel')}
                       </Button>
                       <Button onClick={handleAddToMonth} className="gap-2 gradient-primary">
                         <FileText className="w-4 h-4" />
-                        Dodaj do miesiąca
+                        {t('addToMonth')}
                       </Button>
                     </div>
                   </div>
@@ -363,11 +364,11 @@ const Index = () => {
                     <TabsList className="grid w-full max-w-xs grid-cols-2">
                       <TabsTrigger value="table" className="gap-2">
                         <Table className="w-4 h-4" />
-                        Tabela
+                        {t('table')}
                       </TabsTrigger>
                       <TabsTrigger value="json" className="gap-2">
                         <Code className="w-4 h-4" />
-                        JSON
+                        {t('json')}
                       </TabsTrigger>
                     </TabsList>
                     <TabsContent value="table" className="mt-6">
@@ -382,14 +383,14 @@ const Index = () => {
               {/* Feature Highlights */}
               {!currentExtractedData && selectedFiles.length === 0 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8">
                   {[{
-                title: "Wielostronicowe",
-                desc: "Dodaj wiele zdjęć jednego dokumentu"
+                title: t('multiPage'),
+                desc: t('multiPageDesc')
               }, {
-                title: "Wielojęzyczne",
-                desc: "Obsługuje faktury polskie i angielskie"
+                title: t('multiLang'),
+                desc: t('multiLangDesc')
               }, {
-                title: "Inteligentne parsowanie",
-                desc: "Wyciąga końcową kwotę brutto"
+                title: t('smartParsing'),
+                desc: t('smartParsingDesc')
               }].map((feature, i) => <div key={i} className="bg-card border border-border rounded-lg p-5 shadow-elevated">
                       <h4 className="font-semibold text-foreground mb-1">{feature.title}</h4>
                       <p className="text-sm text-muted-foreground">{feature.desc}</p>
@@ -405,7 +406,7 @@ const Index = () => {
                   
                   {selectedInvoice && <div className="space-y-4">
                       <h3 className="text-lg font-semibold text-foreground">
-                        Szczegóły faktury
+                        {t('invoiceDetails')}
                       </h3>
                       
                       <MultiPageNotice pageCount={selectedInvoice.pageCount} />
@@ -420,7 +421,7 @@ const Index = () => {
                   
                   {!selectedInvoice && filteredInvoices.length > 0 && <div className="flex items-center justify-center bg-secondary/20 rounded-lg p-12">
                       <p className="text-muted-foreground">
-                        Wybierz fakturę z listy, aby zobaczyć szczegóły
+                        {t('selectInvoiceToViewDetails')}
                       </p>
                     </div>}
                 </div>}
