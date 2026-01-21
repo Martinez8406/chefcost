@@ -126,7 +126,7 @@ function InventoryAlertCard({ product }: { product: InventoryProductWithStatus }
             <span className="font-semibold text-foreground">{product.product_name}</span>
           </div>
           <div className="text-sm text-muted-foreground">
-            {t('stock')}: {product.calculated_stock ?? product.current_stock} {product.unit}
+            {t('stock')}: {product.effective_stock.toFixed(2)} {product.unit}
           </div>
         </div>
         <Badge variant={isRed ? 'destructive' : 'secondary'} className={isRed ? '' : 'bg-amber-500 text-white'}>
