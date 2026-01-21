@@ -13,6 +13,7 @@ import { Layers, Plus, Trash2, Edit2, ChevronDown, ChevronRight, Package } from 
 import { StockGroup, StockGroupWithStatus } from '@/hooks/useStockGroups';
 import { InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { toast } from 'sonner';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface StockGroupManagerProps {
   groups: StockGroup[];
@@ -41,6 +42,7 @@ export function StockGroupManager({
   onAssignProduct,
   onClearAll,
 }: StockGroupManagerProps) {
+  const { t } = useLanguage();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<StockGroup | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -107,24 +109,24 @@ export function StockGroupManager({
     const redThreshold = parseFloat(formData.red_threshold);
 
     if (!formData.name.trim()) {
-      toast.error('Podaj nazwę grupy');
+      toast.error(t('enterGroupName'));
       return false;
     }
 
     if (isNaN(yellowThreshold) || yellowThreshold < 0) {
-      toast.error('Próg żółty musi być >= 0');
+      toast.error(t('yellowMustBeGreater'));
       return false;
     }
 
     if (isNaN(redThreshold) || redThreshold < 0) {
-      toast.error('Próg czerwony musi być >= 0');
+      toast.error(t('redMustBeGreater'));
       return false;
     }
 
     // Allow 0/0 to disable alerts, otherwise yellow must be > red
     const bothZero = yellowThreshold === 0 && redThreshold === 0;
     if (!bothZero && yellowThreshold <= redThreshold) {
-      toast.error('Próg żółty musi być większy od progu czerwonego (lub oba 0, aby wyłączyć alerty)');
+      toast.error(t('yellowMustBeHigher'));
       return false;
     }
 
@@ -185,7 +187,9 @@ export function StockGroupManager({
     if (groupId) {
       const targetGroup = groups.find(g => g.id === groupId);
       if (targetGroup && targetGroup.unit !== selectedProductForAssign.unit) {
-        toast.error(`Jednostka produktu (${selectedProductForAssign.unit}) nie pasuje do grupy (${targetGroup.unit})`);
+        toast.error(t('unitMismatch')
+          .replace('{productUnit}', selectedProductForAssign.unit)
+          .replace('{groupUnit}', targetGroup.unit));
         return;
       }
     }
@@ -198,11 +202,11 @@ export function StockGroupManager({
   const getStatusBadge = (status: 'red' | 'yellow' | 'ok') => {
     switch (status) {
       case 'red':
-        return <Badge variant="destructive">Krytyczny</Badge>;
+        return <Badge variant="destructive">{t('critical')}</Badge>;
       case 'yellow':
-        return <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white">Niski stan</Badge>;
+        return <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white">{t('lowStock')}</Badge>;
       default:
-        return <Badge variant="secondary" className="bg-green-100 text-green-800">OK</Badge>;
+        return <Badge variant="secondary" className="bg-green-100 text-green-800">{t('ok')}</Badge>;
     }
   };
 
@@ -215,11 +219,17 @@ export function StockGroupManager({
     return groups.filter(g => g.unit === product.unit);
   };
 
+  const getProductsCountLabel = (count: number) => {
+    if (count === 1) return t('productsCount');
+    if (count >= 2 && count <= 4) return t('productsCount234');
+    return t('productsCount5plus');
+  };
+
   if (loading) {
     return (
       <Card>
         <CardContent className="p-8 text-center text-muted-foreground">
-          Ładowanie grup magazynowych...
+          {t('loadingStockGroups')}
         </CardContent>
       </Card>
     );
@@ -231,7 +241,7 @@ export function StockGroupManager({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Layers className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold">Grupy magazynowe</h2>
+          <h2 className="text-lg font-semibold">{t('stockGroups')}</h2>
         </div>
         <div className="flex gap-2">
           {onClearAll && groups.length > 0 && (
@@ -239,20 +249,20 @@ export function StockGroupManager({
               <AlertDialogTrigger asChild>
                 <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
                   <Trash2 className="h-4 w-4 mr-1" />
-                  Wyczyść wszystko
+                  {t('clearAllGroups')}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Usunąć wszystkie grupy?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('deleteAllGroupsTitle')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Ta operacja usunie wszystkie grupy magazynowe. Produkty nie zostaną usunięte, ale stracą przypisanie do grup.
+                    {t('deleteAllGroupsDesc')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Anuluj</AlertDialogCancel>
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={onClearAll} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                    Usuń wszystko
+                    {t('deleteAll')}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -260,7 +270,7 @@ export function StockGroupManager({
           )}
           <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
             <Plus className="h-4 w-4 mr-1" />
-            Nowa grupa
+            {t('newGroup')}
           </Button>
         </div>
       </div>
@@ -270,8 +280,8 @@ export function StockGroupManager({
         <Card>
           <CardContent className="p-8 text-center text-muted-foreground">
             <Layers className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>Brak grup magazynowych</p>
-            <p className="text-sm mt-2">Utwórz grupę, aby łączyć produkty i śledzić łączne stany.</p>
+            <p>{t('noStockGroups')}</p>
+            <p className="text-sm mt-2">{t('createGroupHint')}</p>
           </CardContent>
         </Card>
       ) : (
@@ -295,8 +305,8 @@ export function StockGroupManager({
                           <div>
                             <CardTitle className="text-base font-medium">{group.name}</CardTitle>
                             <p className="text-sm text-muted-foreground">
-                              {group.product_count} produkt{group.product_count === 1 ? '' : group.product_count < 5 ? 'y' : 'ów'} • 
-                              Suma: {group.total_stock.toFixed(2)} {group.unit}
+                              {group.product_count} {getProductsCountLabel(group.product_count)} • 
+                              {t('totalSum')}: {group.total_stock.toFixed(2)} {group.unit}
                             </p>
                           </div>
                         </div>
@@ -330,15 +340,15 @@ export function StockGroupManager({
                     <CardContent className="pt-0">
                       {groupProducts.length === 0 ? (
                         <p className="text-sm text-muted-foreground py-4 text-center">
-                          Brak produktów w tej grupie. Przypisz produkty z listy poniżej.
+                          {t('noProductsInGroup')}
                         </p>
                       ) : (
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead>Produkt</TableHead>
-                              <TableHead className="text-right">Stan</TableHead>
-                              <TableHead className="text-right">Akcje</TableHead>
+                              <TableHead>{t('product')}</TableHead>
+                              <TableHead className="text-right">{t('stock')}</TableHead>
+                              <TableHead className="text-right">{t('actions')}</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -354,7 +364,7 @@ export function StockGroupManager({
                                     size="sm"
                                     onClick={() => handleAssignToGroup(null).then(() => onAssignProduct(product.id, null))}
                                   >
-                                    Usuń z grupy
+                                    {t('removeFromGroup')}
                                   </Button>
                                 </TableCell>
                               </TableRow>
@@ -364,7 +374,7 @@ export function StockGroupManager({
                       )}
                       <div className="mt-4 pt-4 border-t flex justify-between items-center text-sm">
                         <span className="text-muted-foreground">
-                          Progi: 🔴 ≤{group.red_threshold} {group.unit} • 🟡 ≤{group.yellow_threshold} {group.unit}
+                          {t('thresholds')}: 🔴 ≤{group.red_threshold} {group.unit} • 🟡 ≤{group.yellow_threshold} {group.unit}
                         </span>
                       </div>
                     </CardContent>
@@ -382,17 +392,17 @@ export function StockGroupManager({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Package className="h-4 w-4" />
-              Produkty bez grupy ({unassignedProducts.length})
+              {t('productsWithoutGroup')} ({unassignedProducts.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Produkt</TableHead>
-                  <TableHead>Jednostka</TableHead>
-                  <TableHead className="text-right">Stan</TableHead>
-                  <TableHead className="text-right">Akcje</TableHead>
+                  <TableHead>{t('product')}</TableHead>
+                  <TableHead>{t('unit')}</TableHead>
+                  <TableHead className="text-right">{t('stock')}</TableHead>
+                  <TableHead className="text-right">{t('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -410,7 +420,7 @@ export function StockGroupManager({
                         onClick={() => handleOpenAssignDialog(product)}
                         disabled={getCompatibleGroups(product).length === 0}
                       >
-                        Przypisz do grupy
+                        {t('assignToGroup')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -432,21 +442,21 @@ export function StockGroupManager({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editingGroup ? 'Edytuj grupę magazynową' : 'Nowa grupa magazynowa'}
+              {editingGroup ? t('editGroup') : t('newStockGroup')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Nazwa grupy</Label>
+              <Label htmlFor="name">{t('groupName')}</Label>
               <Input
                 id="name"
-                placeholder="np. Jabłka MAGAZYN"
+                placeholder={t('groupNamePlaceholder')}
                 value={formData.name}
                 onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="unit">Jednostka</Label>
+              <Label htmlFor="unit">{t('unit')}</Label>
               <Select
                 value={formData.unit}
                 onValueChange={(value: 'kg' | 'szt' | 'l') => setFormData(prev => ({ ...prev, unit: value }))}
@@ -463,23 +473,23 @@ export function StockGroupManager({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="yellow_threshold">Próg żółty</Label>
+                <Label htmlFor="yellow_threshold">{t('yellowThreshold')}</Label>
                 <Input
                   id="yellow_threshold"
                   type="number"
                   step="0.01"
-                  placeholder="np. 10"
+                  placeholder={`${t('exampleValue')} 10`}
                   value={formData.yellow_threshold}
                   onChange={(e) => setFormData(prev => ({ ...prev, yellow_threshold: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="red_threshold">Próg czerwony</Label>
+                <Label htmlFor="red_threshold">{t('redThreshold')}</Label>
                 <Input
                   id="red_threshold"
                   type="number"
                   step="0.01"
-                  placeholder="np. 5"
+                  placeholder={`${t('exampleValue')} 5`}
                   value={formData.red_threshold}
                   onChange={(e) => setFormData(prev => ({ ...prev, red_threshold: e.target.value }))}
                 />
@@ -488,10 +498,10 @@ export function StockGroupManager({
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Anuluj</Button>
+              <Button variant="outline">{t('cancel')}</Button>
             </DialogClose>
             <Button onClick={editingGroup ? handleUpdate : handleAdd}>
-              {editingGroup ? 'Zapisz' : 'Utwórz'}
+              {editingGroup ? t('save') : t('create')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -502,13 +512,13 @@ export function StockGroupManager({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Przypisz „{selectedProductForAssign?.product_name}" do grupy
+              {t('assignProductToGroup').replace('{productName}', selectedProductForAssign?.product_name || '')}
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
             {selectedProductForAssign && getCompatibleGroups(selectedProductForAssign).length === 0 ? (
               <p className="text-muted-foreground text-center py-4">
-                Brak grup o jednostce {selectedProductForAssign.unit}. Utwórz nową grupę.
+                {t('noGroupsWithUnit').replace('{unit}', selectedProductForAssign.unit)}
               </p>
             ) : (
               <div className="space-y-2">
@@ -528,7 +538,7 @@ export function StockGroupManager({
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Anuluj</Button>
+              <Button variant="outline">{t('cancel')}</Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
