@@ -115,8 +115,6 @@ export function InventoryProductManager({
 }: InventoryProductManagerProps) {
   const { t } = useLanguage();
   const [isClearingAll, setIsClearingAll] = useState(false);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isSubtractDialogOpen, setIsSubtractDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
   const [isGroupDialogOpen, setIsGroupDialogOpen] = useState(false);
@@ -133,11 +131,6 @@ export function InventoryProductManager({
     current_stock: '',
     yellow_threshold: '',
     red_threshold: '',
-  });
-  // Subtract form state
-  const [subtractFormData, setSubtractFormData] = useState({
-    selectedProductId: '',
-    amount: '',
   });
 
   // Aggregate products from all invoices
@@ -465,83 +458,51 @@ export function InventoryProductManager({
     return true;
   };
 
-  const handleAdd = async () => {
-    if (!validateForm()) return;
-
-    await onAdd({
-      product_name: formData.product_name.trim(),
-      unit: formData.unit,
-      current_stock: parseFloat(formData.current_stock),
-      yellow_threshold: parseFloat(formData.yellow_threshold),
-      red_threshold: parseFloat(formData.red_threshold),
-      stock_group_id: null,
-    });
-
-    resetForm();
-    setIsAddDialogOpen(false);
-  };
 
 
-  const handleAddFromCombined = (product: CombinedProduct) => {
+  const handleAddFromCombined = async (product: CombinedProduct) => {
     if (product.inventory_id) {
       toast.error(t('productAlreadyExists'));
       return;
     }
     
-    setFormData({
+    // Automatically add to inventory with default values (alerts disabled)
+    const unit = (product.unit === 'kg' || product.unit === 'szt' || product.unit === 'l') 
+      ? product.unit 
+      : 'szt';
+    
+    await onAdd({
       product_name: product.product_name,
-      unit: (product.unit === 'kg' || product.unit === 'szt' || product.unit === 'l') 
-        ? product.unit 
-        : 'szt',
-      current_stock: String(product.total_quantity.toFixed(2)),
-      yellow_threshold: '',
-      red_threshold: '',
+      unit: unit,
+      current_stock: 0, // Stock is calculated from invoices, no correction needed
+      yellow_threshold: 0, // Alerts disabled by default
+      red_threshold: 0,
+      stock_group_id: null,
     });
-    setIsAddDialogOpen(true);
   };
 
   const handleEditFromCombined = (product: CombinedProduct) => {
-    console.log('handleEditFromCombined called with:', product);
-    if (!product.inventory_id) {
-      console.log('No inventory_id, returning');
-      return;
-    }
+    if (!product.inventory_id) return;
     
     const inventoryProduct = products.find(p => p.id === product.inventory_id);
-    console.log('Found inventoryProduct:', inventoryProduct);
     if (inventoryProduct) {
       handleEdit(inventoryProduct);
     }
   };
 
   const handleEdit = (product: InventoryProductWithStatus) => {
-    console.log('handleEdit called with:', product);
     setEditingProduct(product);
-    const newFormData = {
+    setFormData({
       product_name: product.product_name,
       unit: product.unit,
       current_stock: String(product.current_stock),
       yellow_threshold: String(product.yellow_threshold),
       red_threshold: String(product.red_threshold),
-    };
-    console.log('Setting formData to:', newFormData);
-    setFormData(newFormData);
+    });
   };
 
   const handleUpdate = async () => {
-    console.log('handleUpdate called');
-    console.log('editingProduct:', editingProduct);
-    console.log('formData:', formData);
-    
-    if (!editingProduct) {
-      console.log('No editingProduct, returning');
-      return;
-    }
-    
-    const isValid = validateForm(true);
-    console.log('Form validation result:', isValid);
-    
-    if (!isValid) return;
+    if (!editingProduct || !validateForm(true)) return;
 
     await onUpdate(editingProduct.id, {
       unit: formData.unit,
@@ -553,12 +514,6 @@ export function InventoryProductManager({
     setEditingProduct(null);
   };
 
-  const resetSubtractForm = () => {
-    setSubtractFormData({
-      selectedProductId: '',
-      amount: '',
-    });
-  };
 
   const resetQuickSubtract = () => {
     setQuickSubtractProduct(null);
@@ -570,36 +525,6 @@ export function InventoryProductManager({
     setQuickAddAmount('');
   };
 
-  const handleSubtract = async () => {
-    const { selectedProductId, amount } = subtractFormData;
-    
-    if (!selectedProductId) {
-      toast.error(t('selectProduct'));
-      return;
-    }
-    
-    const amountValue = parseFloat(amount);
-    if (isNaN(amountValue) || amountValue <= 0) {
-      toast.error(t('enterValidAmount'));
-      return;
-    }
-    
-    const product = products.find(p => p.id === selectedProductId);
-    if (!product) {
-      toast.error(t('productNotFound'));
-      return;
-    }
-    
-    const newStock = Math.max(0, product.current_stock - amountValue);
-    
-    await onUpdate(selectedProductId, {
-      current_stock: newStock,
-    });
-    
-    toast.success(`${t('subtracted')} ${amountValue} ${product.unit} "${product.product_name}". ${t('newStock')}: ${newStock} ${product.unit}`);
-    resetSubtractForm();
-    setIsSubtractDialogOpen(false);
-  };
 
   const handleQuickSubtract = async () => {
     if (!quickSubtractProduct || !quickSubtractProduct.inventory_id) {
@@ -952,8 +877,8 @@ export function InventoryProductManager({
                                 className="gap-1"
                                 onClick={() => handleAddFromCombined(product)}
                               >
-                                <ArrowRight className="w-3 h-3" />
-                                {t('edit')}
+                                <Plus className="w-3 h-3" />
+                                {t('addToInventory')}
                               </Button>
                             </>
                           )}
