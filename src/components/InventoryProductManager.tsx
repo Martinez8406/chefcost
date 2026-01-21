@@ -744,6 +744,26 @@ export function InventoryProductManager({
                 <Link2 className="w-4 h-4" />
                 {t('groups')}
               </Button>
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="gap-2">
+                    <Plus className="w-4 h-4" />
+                    {t('addProduct')}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{t('editProduct')}</DialogTitle>
+                  </DialogHeader>
+                  <ProductForm formData={formData} setFormData={setFormData} t={t} />
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button variant="outline" onClick={resetForm}>{t('cancel')}</Button>
+                    </DialogClose>
+                    <Button onClick={handleAdd}>{t('add')}</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </CardHeader>
@@ -925,7 +945,17 @@ export function InventoryProductManager({
                               </Button>
                             </>
                           ) : (
-                            <span className="text-muted-foreground text-xs">{t('fromInvoice')}</span>
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="gap-1"
+                                onClick={() => handleAddFromCombined(product)}
+                              >
+                                <ArrowRight className="w-3 h-3" />
+                                {t('edit')}
+                              </Button>
+                            </>
                           )}
                         </div>
                       </TableCell>
@@ -986,7 +1016,7 @@ export function InventoryProductManager({
               <DialogHeader>
                 <DialogTitle>{t('editProduct')}</DialogTitle>
               </DialogHeader>
-              <ProductForm formData={formData} setFormData={setFormData} t={t} isEditMode={true} />
+              <ProductForm formData={formData} setFormData={setFormData} t={t} />
               <DialogFooter>
                 <Button variant="outline" onClick={() => { resetForm(); setEditingProduct(null); }}>
                   {t('cancel')}
@@ -1158,23 +1188,20 @@ interface ProductFormProps {
     red_threshold: string;
   }>>;
   t: (key: any) => string;
-  isEditMode?: boolean;
 }
 
-function ProductForm({ formData, setFormData, t, isEditMode = false }: ProductFormProps) {
+function ProductForm({ formData, setFormData, t }: ProductFormProps) {
   return (
     <div className="space-y-4 py-4">
-      {!isEditMode && (
-        <div className="space-y-2">
-          <Label htmlFor="product_name">{t('productName')}</Label>
-          <Input
-            id="product_name"
-            value={formData.product_name}
-            onChange={(e) => setFormData((prev) => ({ ...prev, product_name: e.target.value }))}
-            placeholder={t('exampleProduct')}
-          />
-        </div>
-      )}
+      <div className="space-y-2">
+        <Label htmlFor="product_name">{t('productName')}</Label>
+        <Input
+          id="product_name"
+          value={formData.product_name}
+          onChange={(e) => setFormData((prev) => ({ ...prev, product_name: e.target.value }))}
+          placeholder={t('exampleProduct')}
+        />
+      </div>
 
       <div className="space-y-2">
         <Label htmlFor="unit">{t('unit')}</Label>
