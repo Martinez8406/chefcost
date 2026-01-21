@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Upload, FileText, X, Plus, Images } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface FileUploadZoneProps {
   onFilesSelect: (files: File[]) => void;
@@ -19,6 +20,7 @@ export const FileUploadZone = ({
   isProcessing 
 }: FileUploadZoneProps) => {
   const [isDragging, setIsDragging] = useState(false);
+  const { t } = useLanguage();
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -61,6 +63,12 @@ export const FileUploadZone = ({
 
   const totalSize = selectedFiles.reduce((acc, file) => acc + file.size, 0);
 
+  const getFilesLabel = (count: number) => {
+    if (count === 1) return t('file');
+    if (count >= 2 && count <= 4) return t('files234');
+    return t('files5plus');
+  };
+
   if (selectedFiles.length > 0) {
     return (
       <div className="space-y-4 animate-fade-in">
@@ -72,10 +80,10 @@ export const FileUploadZone = ({
             </div>
             <div>
               <p className="font-medium text-foreground">
-                {selectedFiles.length} {selectedFiles.length === 1 ? 'plik' : selectedFiles.length < 5 ? 'pliki' : 'plików'}
+                {selectedFiles.length} {getFilesLabel(selectedFiles.length)}
               </p>
               <p className="text-sm text-muted-foreground">
-                Łącznie: {(totalSize / 1024).toFixed(1)} KB
+                {t('total')}: {(totalSize / 1024).toFixed(1)} KB
               </p>
             </div>
           </div>
@@ -92,7 +100,7 @@ export const FileUploadZone = ({
                 <Button variant="outline" size="sm" asChild>
                   <span className="gap-2">
                     <Plus className="w-4 h-4" />
-                    Dodaj strony
+                    {t('addPages')}
                   </span>
                 </Button>
               </label>
@@ -126,7 +134,7 @@ export const FileUploadZone = ({
                 <button
                   onClick={() => onRemoveFile(index)}
                   className="flex-shrink-0 p-1.5 hover:bg-secondary rounded transition-colors"
-                  aria-label="Usuń plik"
+                  aria-label={t('removeFile')}
                 >
                   <X className="w-4 h-4 text-muted-foreground" />
                 </button>
@@ -140,7 +148,7 @@ export const FileUploadZone = ({
             <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full gradient-primary rounded-full animate-pulse-soft" style={{ width: '60%' }} />
             </div>
-            <p className="text-sm text-muted-foreground mt-2">Przetwarzanie dokumentu...</p>
+            <p className="text-sm text-muted-foreground mt-2">{t('processingDocument')}</p>
           </div>
         )}
       </div>
@@ -179,13 +187,13 @@ export const FileUploadZone = ({
         </div>
         <div>
           <p className="font-medium text-foreground">
-            Dodaj fakturę lub paragon tutaj
+            {t('addInvoiceOrReceipt')}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            lub kliknij, aby przeglądać • PDF, PNG, JPG
+            {t('orClickToBrowse')}
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            Możesz dodać wiele stron jednego dokumentu
+            {t('addMultiplePages')}
           </p>
         </div>
       </div>
