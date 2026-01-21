@@ -10,6 +10,7 @@ import { Search, Link2, X, Package } from 'lucide-react';
 import { InventoryProductWithStatus } from '@/hooks/useInventoryProducts';
 import { ProductAlias } from '@/hooks/useProductAliases';
 import { toast } from 'sonner';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface ManualGroupDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ export function ManualGroupDialog({
   onAddAlias,
   onDeleteAlias,
 }: ManualGroupDialogProps) {
+  const { t } = useLanguage();
   const [selectedBaseProduct, setSelectedBaseProduct] = useState<InventoryProductWithStatus | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedInvoiceProducts, setSelectedInvoiceProducts] = useState<Set<string>>(new Set());
@@ -93,12 +95,12 @@ export function ManualGroupDialog({
         });
       }
       
-      toast.success(`Połączono ${selectedInvoiceProducts.size} produktów`);
+      toast.success(`${t('productsLinked')}: ${selectedInvoiceProducts.size}`);
       setSelectedInvoiceProducts(new Set());
       setSearchQuery('');
     } catch (error) {
       console.error('Error adding aliases:', error);
-      toast.error('Błąd podczas łączenia produktów');
+      toast.error(t('linkingError'));
     }
   };
 
@@ -119,20 +121,20 @@ export function ManualGroupDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Link2 className="w-5 h-5" />
-            Grupy magazynowe
+            {t('inventoryGroups')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-4">
           {/* Left side: Select base product */}
           <div className="space-y-3">
-            <Label className="text-sm font-medium">1. Wybierz produkt bazowy (z magazynu)</Label>
+            <Label className="text-sm font-medium">{t('selectBaseProduct')}</Label>
             <ScrollArea className="h-[300px] border rounded-md">
               <div className="p-2 space-y-1">
                 {inventoryProducts.length === 0 ? (
                   <div className="text-center py-4 text-muted-foreground text-sm">
                     <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                    Brak produktów w magazynie
+                    {t('noInventoryProducts')}
                   </div>
                 ) : (
                   inventoryProducts.map(product => {
@@ -175,14 +177,14 @@ export function ManualGroupDialog({
 
           {/* Right side: Select invoice products to merge */}
           <div className="space-y-3">
-            <Label className="text-sm font-medium">2. Połącz produkty z faktur</Label>
+            <Label className="text-sm font-medium">{t('linkInvoiceProducts')}</Label>
             
             {selectedBaseProduct ? (
               <>
                 {/* Current aliases */}
                 {currentAliases.length > 0 && (
                   <div className="space-y-1">
-                    <span className="text-xs text-muted-foreground">Aktualnie połączone:</span>
+                    <span className="text-xs text-muted-foreground">{t('currentlyLinked')}</span>
                     <div className="flex flex-wrap gap-1">
                       {currentAliases.map(alias => (
                         <Badge 
@@ -207,7 +209,7 @@ export function ManualGroupDialog({
                 <div className="relative">
                   <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    placeholder="Szukaj produktów z faktur..."
+                    placeholder={t('searchInvoiceProducts')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-8 h-8 text-sm"
@@ -219,7 +221,7 @@ export function ManualGroupDialog({
                   <div className="p-2 space-y-1">
                     {availableInvoiceProducts.length === 0 ? (
                       <div className="text-center py-4 text-muted-foreground text-sm">
-                        {searchQuery ? 'Nie znaleziono' : 'Brak dostępnych produktów'}
+                        {searchQuery ? t('notFound') : t('noAvailableProducts')}
                       </div>
                     ) : (
                       availableInvoiceProducts.map(name => (
@@ -244,13 +246,13 @@ export function ManualGroupDialog({
                     onClick={handleSaveAliases}
                     className="w-full"
                   >
-                    Połącz {selectedInvoiceProducts.size} produktów
+                    {t('linkProducts')} ({selectedInvoiceProducts.size})
                   </Button>
                 )}
               </>
             ) : (
               <div className="h-[300px] border rounded-md flex items-center justify-center text-muted-foreground text-sm">
-                Wybierz produkt bazowy z listy po lewej
+                {t('selectBaseProductPrompt')}
               </div>
             )}
           </div>
@@ -259,7 +261,7 @@ export function ManualGroupDialog({
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline" onClick={handleClose}>
-              Zamknij
+              {t('close')}
             </Button>
           </DialogClose>
         </DialogFooter>
