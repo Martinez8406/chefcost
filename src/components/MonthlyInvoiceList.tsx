@@ -1,8 +1,9 @@
 import { InvoiceEntry } from '@/types/invoice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Trash2, Calendar, Building2 } from 'lucide-react';
+import { FileText, Trash2, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface MonthlyInvoiceListProps {
   invoices: InvoiceEntry[];
@@ -17,15 +18,23 @@ export const MonthlyInvoiceList = ({
   onDeleteInvoice,
   selectedInvoiceId
 }: MonthlyInvoiceListProps) => {
-  const currentMonth = new Date().toLocaleDateString('pl-PL', { 
-    month: 'long', 
-    year: 'numeric' 
-  });
+  const { t, language } = useLanguage();
+  
+  const currentMonth = new Date().toLocaleDateString(
+    language === 'pl' ? 'pl-PL' : language === 'uk' ? 'uk-UA' : 'en-US', 
+    { month: 'long', year: 'numeric' }
+  );
 
   const totalGross = invoices.reduce((sum, inv) => {
     const value = inv.editedTotalGross ?? inv.data.total_gross ?? 0;
     return sum + value;
   }, 0);
+
+  const getInvoicesLabel = (count: number) => {
+    if (count === 1) return t('invoice');
+    if (count >= 2 && count <= 4) return t('invoices234');
+    return t('invoices5plus');
+  };
 
   if (invoices.length === 0) {
     return (
@@ -33,12 +42,12 @@ export const MonthlyInvoiceList = ({
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
             <FileText className="w-5 h-5 text-primary" />
-            Faktury - {currentMonth}
+            {t('invoicesMonth').replace('{month}', currentMonth)}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground text-center py-8">
-            Brak wczytanych faktur w tym miesiącu
+            {t('noInvoicesThisMonth')}
           </p>
         </CardContent>
       </Card>
@@ -51,14 +60,14 @@ export const MonthlyInvoiceList = ({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
             <FileText className="w-5 h-5 text-primary" />
-            Faktury - {currentMonth}
+            {t('invoicesMonth').replace('{month}', currentMonth)}
           </CardTitle>
           <Badge variant="secondary" className="font-mono">
-            {invoices.length} {invoices.length === 1 ? 'faktura' : invoices.length < 5 ? 'faktury' : 'faktur'}
+            {invoices.length} {getInvoicesLabel(invoices.length)}
           </Badge>
         </div>
         <div className="mt-2 p-3 bg-secondary/50 rounded-lg">
-          <p className="text-sm text-muted-foreground">Suma brutto:</p>
+          <p className="text-sm text-muted-foreground">{t('grossSum')}:</p>
           <p className="text-xl font-bold font-mono text-foreground">
             {totalGross.toFixed(2)} PLN
           </p>
@@ -88,24 +97,27 @@ export const MonthlyInvoiceList = ({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-medium text-foreground truncate">
-                    {invoice.data.supplier_name || 'Nieznany dostawca'}
+                    {invoice.data.supplier_name || t('unknownSupplier')}
                   </p>
                   {invoice.pageCount > 1 && (
                     <Badge variant="outline" className="text-xs">
-                      {invoice.pageCount} stron
+                      {invoice.pageCount} {t('pages')}
                     </Badge>
                   )}
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
-                    {invoice.createdAt.toLocaleString('pl-PL', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
+                    {invoice.createdAt.toLocaleString(
+                      language === 'pl' ? 'pl-PL' : language === 'uk' ? 'uk-UA' : 'en-US',
+                      {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      }
+                    )}
                   </span>
                   {invoice.data.invoice_number && (
                     <span className="flex items-center gap-1">

@@ -7,7 +7,8 @@ import { TrendingUp, TrendingDown, AlertTriangle, Info, Settings2 } from 'lucide
 import { InvoiceEntry } from '@/types/invoice';
 import { analyzePriceChanges, PriceAlert } from '@/lib/priceAlertAnalyzer';
 import { format } from 'date-fns';
-import { pl } from 'date-fns/locale';
+import { pl, enUS, uk } from 'date-fns/locale';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface PriceAlertsProps {
   invoices: InvoiceEntry[];
@@ -22,6 +23,7 @@ const THRESHOLD_OPTIONS = [
 ];
 
 export function PriceAlerts({ invoices, selectedMonth }: PriceAlertsProps) {
+  const { t, language } = useLanguage();
   const [thresholdPercent, setThresholdPercent] = useState<number>(5);
   const minOccurrences = 3;
 
@@ -29,7 +31,15 @@ export function PriceAlerts({ invoices, selectedMonth }: PriceAlertsProps) {
     return analyzePriceChanges(invoices, selectedMonth, thresholdPercent, minOccurrences);
   }, [invoices, selectedMonth, thresholdPercent]);
 
-  const currentMonthLabel = format(selectedMonth, 'LLLL yyyy', { locale: pl });
+  const getLocale = () => {
+    switch (language) {
+      case 'uk': return uk;
+      case 'en': return enUS;
+      default: return pl;
+    }
+  };
+
+  const currentMonthLabel = format(selectedMonth, 'LLLL yyyy', { locale: getLocale() });
 
   return (
     <Card className="shadow-elevated">
@@ -38,10 +48,10 @@ export function PriceAlerts({ invoices, selectedMonth }: PriceAlertsProps) {
           <div>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-500" />
-              Alerty cenowe
+              {t('priceAlerts')}
             </CardTitle>
             <CardDescription>
-              Porównanie cen z {currentMonthLabel} do poprzedniego miesiąca
+              {t('priceAlertsComparison').replace('{month}', currentMonthLabel)}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -68,22 +78,24 @@ export function PriceAlerts({ invoices, selectedMonth }: PriceAlertsProps) {
         {result.alerts.length === 0 ? (
           <Alert>
             <Info className="w-4 h-4" />
-            <AlertTitle>Brak alertów</AlertTitle>
+            <AlertTitle>{t('noAlerts')}</AlertTitle>
             <AlertDescription>
-              Nie wykryto istotnych zmian cen (próg: {thresholdPercent}%, min. {minOccurrences} wystąpienia w każdym miesiącu).
+              {t('noSignificantPriceChanges')
+                .replace('{threshold}', String(thresholdPercent))
+                .replace('{minOccurrences}', String(minOccurrences))}
             </AlertDescription>
           </Alert>
         ) : (
           <div className="space-y-3">
             {result.alerts.map((alert, index) => (
-              <PriceAlertCard key={index} alert={alert} />
+              <PriceAlertCard key={index} alert={alert} t={t} />
             ))}
           </div>
         )}
 
         <div className="text-xs text-muted-foreground pt-2 border-t border-border">
           <p>
-            Analizowane są produkty z minimum {minOccurrences} wystąpieniami na fakturach w każdym z porównywanych miesięcy.
+            {t('analyzedProductsInfo').replace('{minOccurrences}', String(minOccurrences))}
           </p>
         </div>
       </CardContent>
@@ -93,9 +105,10 @@ export function PriceAlerts({ invoices, selectedMonth }: PriceAlertsProps) {
 
 interface PriceAlertCardProps {
   alert: PriceAlert;
+  t: (key: string) => string;
 }
 
-function PriceAlertCard({ alert }: PriceAlertCardProps) {
+function PriceAlertCard({ alert, t }: PriceAlertCardProps) {
   const isIncrease = alert.percentage_change > 0;
   const Icon = isIncrease ? TrendingUp : TrendingDown;
   const colorClass = isIncrease ? 'text-red-600' : 'text-green-600';
@@ -120,7 +133,9 @@ function PriceAlertCard({ alert }: PriceAlertCardProps) {
             <span className="mx-2">→</span>
             <span className="font-medium">{alert.new_average_price.toFixed(2)} zł</span>
             <span className="ml-2 text-xs">
-              (na podstawie {alert.occurrences_old} → {alert.occurrences_new} faktur)
+              ({t('basedOnInvoices')
+                .replace('{old}', String(alert.occurrences_old))
+                .replace('{new}', String(alert.occurrences_new))})
             </span>
           </div>
         </div>

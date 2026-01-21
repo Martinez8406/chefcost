@@ -117,6 +117,10 @@ export const translations = {
     priceAlerts: 'Alerty cenowe',
     inventoryAlerts: 'Alerty magazynowe',
     noAlerts: 'Brak alertów',
+    priceAlertsComparison: 'Porównanie cen z {month} do poprzedniego miesiąca',
+    noSignificantPriceChanges: 'Nie wykryto istotnych zmian cen (próg: {threshold}%, min. {minOccurrences} wystąpienia w każdym miesiącu).',
+    analyzedProductsInfo: 'Analizowane są produkty z minimum {minOccurrences} wystąpieniami na fakturach w każdym z porównywanych miesięcy.',
+    basedOnInvoices: 'na podstawie {old} → {new} faktur',
     
     // Staff usage
     staffUsage: 'Zużycie personelu',
@@ -126,6 +130,29 @@ export const translations = {
     // Food cost
     totalCost: 'Koszt całkowity',
     invoiceCount: 'Liczba faktur',
+    
+    // Monthly Invoice List
+    invoicesMonth: 'Faktury - {month}',
+    noInvoicesThisMonth: 'Brak wczytanych faktur w tym miesiącu',
+    grossSum: 'Suma brutto',
+    unknownSupplier: 'Nieznany dostawca',
+    pages: 'stron',
+    invoice: 'faktura',
+    invoices234: 'faktury',
+    invoices5plus: 'faktur',
+    
+    // Food Cost Summary
+    restaurantCost: 'Koszt restauracji (faktury − personel)',
+    restaurantRevenue: 'Przychód restauracji w tym miesiącu',
+    enterRevenue: 'Wprowadź przychód...',
+    foodCostPercent: 'Koszt żywności (%)',
+    enterData: 'Wprowadź dane',
+    optimal: 'Optymalny',
+    acceptable: 'Akceptowalny',
+    high: 'Wysoki',
+    formula: 'Formuła',
+    exportPdf: 'Eksport PDF',
+    pdfDownloaded: 'Raport PDF został pobrany',
     
     // Statuses
     ok: 'OK',
@@ -306,6 +333,10 @@ export const translations = {
     priceAlerts: 'Price alerts',
     inventoryAlerts: 'Inventory alerts',
     noAlerts: 'No alerts',
+    priceAlertsComparison: 'Price comparison from {month} to previous month',
+    noSignificantPriceChanges: 'No significant price changes detected (threshold: {threshold}%, min. {minOccurrences} occurrences per month).',
+    analyzedProductsInfo: 'Products with at least {minOccurrences} occurrences on invoices in each compared month are analyzed.',
+    basedOnInvoices: 'based on {old} → {new} invoices',
     
     // Staff usage
     staffUsage: 'Staff usage',
@@ -315,6 +346,29 @@ export const translations = {
     // Food cost
     totalCost: 'Total cost',
     invoiceCount: 'Invoice count',
+    
+    // Monthly Invoice List
+    invoicesMonth: 'Invoices - {month}',
+    noInvoicesThisMonth: 'No invoices loaded this month',
+    grossSum: 'Total gross',
+    unknownSupplier: 'Unknown supplier',
+    pages: 'pages',
+    invoice: 'invoice',
+    invoices234: 'invoices',
+    invoices5plus: 'invoices',
+    
+    // Food Cost Summary
+    restaurantCost: 'Restaurant cost (invoices − staff)',
+    restaurantRevenue: 'Restaurant revenue this month',
+    enterRevenue: 'Enter revenue...',
+    foodCostPercent: 'Food cost (%)',
+    enterData: 'Enter data',
+    optimal: 'Optimal',
+    acceptable: 'Acceptable',
+    high: 'High',
+    formula: 'Formula',
+    exportPdf: 'Export PDF',
+    pdfDownloaded: 'PDF report downloaded',
     
     // Statuses
     ok: 'OK',
@@ -495,6 +549,10 @@ export const translations = {
     priceAlerts: 'Цінові сповіщення',
     inventoryAlerts: 'Складські сповіщення',
     noAlerts: 'Немає сповіщень',
+    priceAlertsComparison: 'Порівняння цін з {month} до попереднього місяця',
+    noSignificantPriceChanges: 'Значних змін цін не виявлено (поріг: {threshold}%, мін. {minOccurrences} випадків на місяць).',
+    analyzedProductsInfo: 'Аналізуються продукти з мінімум {minOccurrences} випадками на накладних у кожному порівнюваному місяці.',
+    basedOnInvoices: 'на основі {old} → {new} накладних',
     
     // Staff usage
     staffUsage: 'Використання персоналу',
@@ -504,6 +562,29 @@ export const translations = {
     // Food cost
     totalCost: 'Загальна вартість',
     invoiceCount: 'Кількість накладних',
+    
+    // Monthly Invoice List
+    invoicesMonth: 'Накладні - {month}',
+    noInvoicesThisMonth: 'Немає завантажених накладних цього місяця',
+    grossSum: 'Сума брутто',
+    unknownSupplier: 'Невідомий постачальник',
+    pages: 'сторінок',
+    invoice: 'накладна',
+    invoices234: 'накладні',
+    invoices5plus: 'накладних',
+    
+    // Food Cost Summary
+    restaurantCost: 'Витрати ресторану (накладні − персонал)',
+    restaurantRevenue: 'Дохід ресторану цього місяця',
+    enterRevenue: 'Введіть дохід...',
+    foodCostPercent: 'Витрати на їжу (%)',
+    enterData: 'Введіть дані',
+    optimal: 'Оптимальний',
+    acceptable: 'Прийнятний',
+    high: 'Високий',
+    formula: 'Формула',
+    exportPdf: 'Експорт PDF',
+    pdfDownloaded: 'PDF звіт завантажено',
     
     // Statuses
     ok: 'OK',
