@@ -3,6 +3,7 @@ import { Upload, FileText, X, Plus, Images } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/hooks/useLanguage';
+import { toast } from 'sonner';
 
 interface FileUploadZoneProps {
   onFilesSelect: (files: File[]) => void;
@@ -12,6 +13,66 @@ interface FileUploadZoneProps {
   isProcessing: boolean;
 }
 
+const MAX_FILES = 5;
+const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+const COMPRESSION_QUALITY = 0.8;
+const MAX_DIMENSION = 2048;
+
+const compressImage = (file: File): Promise<File> => {
+  return new Promise((resolve) => {
+    // If it's a PDF or not an image, return as-is
+    if (file.type === 'application/pdf' || !file.type.startsWith('image/')) {
+      resolve(file);
+      return;
+    }
+
+    // If file is already small enough, no need to compress
+    if (file.size <= MAX_FILE_SIZE_BYTES) {
+      resolve(file);
+      return;
+    }
+
+    const img = new Image();
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    img.onload = () => {
+      let { width, height } = img;
+
+      // Scale down if needed
+      if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+        const ratio = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx?.drawImage(img, 0, 0, width, height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            const compressedFile = new File([blob], file.name, {
+              type: 'image/jpeg',
+              lastModified: Date.now(),
+            });
+            resolve(compressedFile);
+          } else {
+            resolve(file);
+          }
+        },
+        'image/jpeg',
+        COMPRESSION_QUALITY
+      );
+    };
+
+    img.onerror = () => resolve(file);
+    img.src = URL.createObjectURL(file);
+  });
+};
+
 export const FileUploadZone = ({ 
   onFilesSelect, 
   selectedFiles, 
@@ -20,7 +81,71 @@ export const FileUploadZone = ({
   isProcessing 
 }: FileUploadZoneProps) => {
   const [isDragging, setIsDragging] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const { t } = useLanguage();
+
+  const processFiles = useCallback(async (files: File[]) => {
+    const remainingSlots = MAX_FILES - selectedFiles.length;
+    
+    if (remainingSlots <= 0) {
+      toast.error(t('maxFilesReached'));
+      return;
+    }
+
+    // Filter valid files and limit to remaining slots
+    const validFiles = files
+      .filter(file => file.type === 'application/pdf' || file.type.startsWith('image/'))
+      .slice(0, remainingSlots);
+
+    if (validFiles.length === 0) return;
+
+    // Check for oversized PDFs (can't compress)
+    const oversizedPdfs = validFiles.filter(
+      f => f.type === 'application/pdf' && f.size > MAX_FILE_SIZE_BYTES
+    );
+    
+    if (oversizedPdfs.length > 0) {
+      toast.error(`${t('fileTooLarge')}: ${oversizedPdfs.map(f => f.name).join(', ')}`);
+    }
+
+    // Filter out oversized PDFs
+    const filesToProcess = validFiles.filter(
+      f => !(f.type === 'application/pdf' && f.size > MAX_FILE_SIZE_BYTES)
+    );
+
+    if (filesToProcess.length === 0) return;
+
+    // Check if any images need compression
+    const needsCompression = filesToProcess.some(
+      f => f.type.startsWith('image/') && f.size > MAX_FILE_SIZE_BYTES
+    );
+
+    if (needsCompression) {
+      setIsCompressing(true);
+      toast.info(t('compressingImages'));
+    }
+
+    try {
+      const processedFiles = await Promise.all(
+        filesToProcess.map(file => compressImage(file))
+      );
+      
+      // Final check - reject any still too large
+      const finalFiles = processedFiles.filter(f => {
+        if (f.size > MAX_FILE_SIZE_BYTES) {
+          toast.error(`${t('fileTooLarge')}: ${f.name}`);
+          return false;
+        }
+        return true;
+      });
+
+      if (finalFiles.length > 0) {
+        onFilesSelect(finalFiles);
+      }
+    } finally {
+      setIsCompressing(false);
+    }
+  }, [selectedFiles.length, onFilesSelect, t]);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -44,22 +169,16 @@ export const FileUploadZone = ({
     e.stopPropagation();
     setIsDragging(false);
 
-    const files = Array.from(e.dataTransfer.files).filter(
-      file => file.type === 'application/pdf' || file.type.startsWith('image/')
-    );
-    if (files.length > 0) {
-      onFilesSelect(files);
-    }
-  }, [onFilesSelect]);
+    const files = Array.from(e.dataTransfer.files);
+    processFiles(files);
+  }, [processFiles]);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      onFilesSelect(files);
-    }
+    processFiles(files);
     // Reset input value to allow selecting the same files again
     e.target.value = '';
-  }, [onFilesSelect]);
+  }, [processFiles]);
 
   const totalSize = selectedFiles.reduce((acc, file) => acc + file.size, 0);
 
@@ -80,30 +199,32 @@ export const FileUploadZone = ({
             </div>
             <div>
               <p className="font-medium text-foreground">
-                {selectedFiles.length} {getFilesLabel(selectedFiles.length)}
+                {selectedFiles.length}/{MAX_FILES} {getFilesLabel(selectedFiles.length)}
               </p>
               <p className="text-sm text-muted-foreground">
-                {t('total')}: {(totalSize / 1024).toFixed(1)} KB
+                {t('total')}: {(totalSize / 1024 / 1024).toFixed(2)} MB
               </p>
             </div>
           </div>
-          {!isProcessing && (
+          {!isProcessing && !isCompressing && (
             <div className="flex items-center gap-2">
-              <label className="cursor-pointer">
-                <input
-                  type="file"
-                  accept=".pdf,image/*"
-                  multiple
-                  onChange={handleFileInput}
-                  className="hidden"
-                />
-                <Button variant="outline" size="sm" asChild>
-                  <span className="gap-2">
-                    <Plus className="w-4 h-4" />
-                    {t('addPages')}
-                  </span>
-                </Button>
-              </label>
+              {selectedFiles.length < MAX_FILES && (
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".pdf,image/*"
+                    multiple
+                    onChange={handleFileInput}
+                    className="hidden"
+                  />
+                  <Button variant="outline" size="sm" asChild>
+                    <span className="gap-2">
+                      <Plus className="w-4 h-4" />
+                      {t('addPages')}
+                    </span>
+                  </Button>
+                </label>
+              )}
               <Button variant="ghost" size="sm" onClick={onClear}>
                 <X className="w-4 h-4" />
               </Button>
@@ -127,10 +248,10 @@ export const FileUploadZone = ({
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {(file.size / 1024).toFixed(1)} KB
+                  {(file.size / 1024 / 1024).toFixed(2)} MB
                 </p>
               </div>
-              {!isProcessing && (
+              {!isProcessing && !isCompressing && (
                 <button
                   onClick={() => onRemoveFile(index)}
                   className="flex-shrink-0 p-1.5 hover:bg-secondary rounded transition-colors"
@@ -143,12 +264,14 @@ export const FileUploadZone = ({
           ))}
         </div>
 
-        {isProcessing && (
+        {(isProcessing || isCompressing) && (
           <div className="bg-card rounded-lg border border-border p-4">
             <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full gradient-primary rounded-full animate-pulse-soft" style={{ width: '60%' }} />
             </div>
-            <p className="text-sm text-muted-foreground mt-2">{t('processingDocument')}</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              {isCompressing ? t('compressingImages') : t('processingDocument')}
+            </p>
           </div>
         )}
       </div>

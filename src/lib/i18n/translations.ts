@@ -19,7 +19,7 @@ export const translations = {
     dragAndDrop: 'Przeciągnij i upuść pliki lub kliknij, aby wybrać',
     supportedFormats: 'Obsługiwane formaty: PDF, JPG, PNG',
     orClickToBrowse: 'lub kliknij, aby przeglądać • PDF, PNG, JPG',
-    addMultiplePages: 'Możesz dodać wiele stron jednego dokumentu',
+    addMultiplePages: 'Możesz dodać wiele stron jednego dokumentu (max 5)',
     file: 'plik',
     files234: 'pliki',
     files5plus: 'plików',
@@ -27,6 +27,9 @@ export const translations = {
     addPages: 'Dodaj strony',
     processingDocument: 'Przetwarzanie dokumentu...',
     removeFile: 'Usuń plik',
+    maxFilesReached: 'Maksymalnie 5 plików',
+    fileTooLarge: 'Plik zbyt duży (max 10 MB)',
+    compressingImages: 'Kompresja obrazów...',
     
     // Buttons
     extract: 'Wyodrębnij',
@@ -288,7 +291,7 @@ export const translations = {
     dragAndDrop: 'Drag and drop files or click to select',
     supportedFormats: 'Supported formats: PDF, JPG, PNG',
     orClickToBrowse: 'or click to browse • PDF, PNG, JPG',
-    addMultiplePages: 'You can add multiple pages of one document',
+    addMultiplePages: 'You can add multiple pages of one document (max 5)',
     file: 'file',
     files234: 'files',
     files5plus: 'files',
@@ -296,6 +299,9 @@ export const translations = {
     addPages: 'Add pages',
     processingDocument: 'Processing document...',
     removeFile: 'Remove file',
+    maxFilesReached: 'Maximum 5 files',
+    fileTooLarge: 'File too large (max 10 MB)',
+    compressingImages: 'Compressing images...',
     
     // Buttons
     extract: 'Extract',
@@ -557,7 +563,7 @@ export const translations = {
     dragAndDrop: 'Перетягніть файли або натисніть для вибору',
     supportedFormats: 'Підтримувані формати: PDF, JPG, PNG',
     orClickToBrowse: 'або натисніть для перегляду • PDF, PNG, JPG',
-    addMultiplePages: 'Можна додати кілька сторінок одного документа',
+    addMultiplePages: 'Можна додати кілька сторінок одного документа (макс. 5)',
     file: 'файл',
     files234: 'файли',
     files5plus: 'файлів',
@@ -565,6 +571,9 @@ export const translations = {
     addPages: 'Додати сторінки',
     processingDocument: 'Обробка документа...',
     removeFile: 'Видалити файл',
+    maxFilesReached: 'Максимум 5 файлів',
+    fileTooLarge: 'Файл занадто великий (макс. 10 МБ)',
+    compressingImages: 'Стиснення зображень...',
     
     // Buttons
     extract: 'Витягти',
