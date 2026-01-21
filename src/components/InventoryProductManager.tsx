@@ -753,7 +753,7 @@ export function InventoryProductManager({
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>{t('addProduct')}</DialogTitle>
+                    <DialogTitle>{t('editProduct')}</DialogTitle>
                   </DialogHeader>
                   <ProductForm formData={formData} setFormData={setFormData} t={t} />
                   <DialogFooter>
