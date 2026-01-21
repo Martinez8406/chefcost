@@ -925,17 +925,7 @@ export function InventoryProductManager({
                               </Button>
                             </>
                           ) : (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1"
-                                onClick={() => handleAddFromCombined(product)}
-                              >
-                                <ArrowRight className="w-3 h-3" />
-                                {t('edit')}
-                              </Button>
-                            </>
+                            <span className="text-muted-foreground text-xs">{t('fromInvoice')}</span>
                           )}
                         </div>
                       </TableCell>
