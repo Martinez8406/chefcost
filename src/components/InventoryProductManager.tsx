@@ -501,27 +501,47 @@ export function InventoryProductManager({
   };
 
   const handleEditFromCombined = (product: CombinedProduct) => {
-    if (!product.inventory_id) return;
+    console.log('handleEditFromCombined called with:', product);
+    if (!product.inventory_id) {
+      console.log('No inventory_id, returning');
+      return;
+    }
     
     const inventoryProduct = products.find(p => p.id === product.inventory_id);
+    console.log('Found inventoryProduct:', inventoryProduct);
     if (inventoryProduct) {
       handleEdit(inventoryProduct);
     }
   };
 
   const handleEdit = (product: InventoryProductWithStatus) => {
+    console.log('handleEdit called with:', product);
     setEditingProduct(product);
-    setFormData({
+    const newFormData = {
       product_name: product.product_name,
       unit: product.unit,
       current_stock: String(product.current_stock),
       yellow_threshold: String(product.yellow_threshold),
       red_threshold: String(product.red_threshold),
-    });
+    };
+    console.log('Setting formData to:', newFormData);
+    setFormData(newFormData);
   };
 
   const handleUpdate = async () => {
-    if (!editingProduct || !validateForm(true)) return;
+    console.log('handleUpdate called');
+    console.log('editingProduct:', editingProduct);
+    console.log('formData:', formData);
+    
+    if (!editingProduct) {
+      console.log('No editingProduct, returning');
+      return;
+    }
+    
+    const isValid = validateForm(true);
+    console.log('Form validation result:', isValid);
+    
+    if (!isValid) return;
 
     await onUpdate(editingProduct.id, {
       unit: formData.unit,
