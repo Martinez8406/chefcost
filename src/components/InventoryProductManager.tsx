@@ -1203,38 +1203,23 @@ function ProductForm({ formData, setFormData, t }: ProductFormProps) {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="unit">{t('unit')}</Label>
-          <Select
-            value={formData.unit}
-            onValueChange={(val) => setFormData((prev) => ({ ...prev, unit: val as 'kg' | 'szt' | 'l' }))}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {UNITS.map((u) => (
-                <SelectItem key={u.value} value={u.value}>
-                  {u.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="current_stock">{t('currentStock')}</Label>
-          <Input
-            id="current_stock"
-            type="number"
-            step="0.1"
-            min="0"
-            value={formData.current_stock}
-            onChange={(e) => setFormData((prev) => ({ ...prev, current_stock: e.target.value }))}
-            placeholder="0"
-          />
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="unit">{t('unit')}</Label>
+        <Select
+          value={formData.unit}
+          onValueChange={(val) => setFormData((prev) => ({ ...prev, unit: val as 'kg' | 'szt' | 'l' }))}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {UNITS.map((u) => (
+              <SelectItem key={u.value} value={u.value}>
+                {u.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
