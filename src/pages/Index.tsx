@@ -96,7 +96,7 @@ const Index = () => {
       .filter(group => !(group.yellow_threshold === 0 && group.red_threshold === 0)) // Skip disabled alerts
       .map(group => {
         const groupProducts = inventoryProducts.filter(p => p.stock_group_id === group.id);
-        const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
+        const totalStock = groupProducts.reduce((sum, p) => sum + p.effective_stock, 0);
         
         let status: 'red' | 'yellow' | 'ok' = 'ok';
         if (totalStock <= group.red_threshold) {

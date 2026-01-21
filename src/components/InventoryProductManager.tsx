@@ -385,24 +385,26 @@ export function InventoryProductManager({
     );
   }, [combinedProducts, invoiceSearchQuery]);
 
-  // Calculate total quantity for filtered products (weight and pieces separately), using current_stock as override
+  // Calculate total quantity for filtered products using effective_stock
   const totalFilteredQuantity = useMemo(() => {
     let totalWeightKg = 0;
     let totalPieces = 0;
     
     filteredProducts.forEach(p => {
-      const manualStock = p.current_stock ?? 0;
       const productUnit = p.unit || 'szt';
       
-      // If product has manual stock set, use only that value
-      if (p.inventory_id && p.current_stock !== null && p.current_stock > 0) {
-        if (productUnit === 'kg' || productUnit === 'l') {
-          totalWeightKg += manualStock;
-        } else if (productUnit === 'szt') {
-          totalPieces += manualStock;
+      // For inventory products, use effective_stock from the products hook
+      if (p.inventory_id) {
+        const invProduct = products.find(prod => prod.id === p.inventory_id);
+        if (invProduct) {
+          if (productUnit === 'kg' || productUnit === 'l') {
+            totalWeightKg += invProduct.effective_stock;
+          } else if (productUnit === 'szt') {
+            totalPieces += invProduct.effective_stock;
+          }
         }
       } else {
-        // Otherwise use invoice quantities
+        // For non-inventory products, use invoice quantities
         if (p.total_weight_kg !== null) {
           totalWeightKg += p.total_weight_kg;
         }
@@ -413,7 +415,7 @@ export function InventoryProductManager({
     });
     
     return { totalWeightKg, totalPieces };
-  }, [filteredProducts]);
+  }, [filteredProducts, products]);
 
 
   const resetForm = () => {
@@ -817,17 +819,19 @@ export function InventoryProductManager({
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        {/* Show both weight and pieces if available, including manual current_stock */}
+                        {/* Show effective stock (invoices + corrections) for inventory products */}
                         {(() => {
-                          const manualStock = product.current_stock ?? 0;
                           const productUnit = product.unit || 'szt';
                           
-                          // If product has manual stock set, display only that value (not adding to invoice quantities)
-                          if (product.inventory_id && product.current_stock !== null && product.current_stock > 0) {
-                            return <span>{manualStock} {productUnit}</span>;
+                          // For inventory products, show effective_stock from the products hook
+                          if (product.inventory_id) {
+                            const invProduct = products.find(p => p.id === product.inventory_id);
+                            if (invProduct) {
+                              return <span>{invProduct.effective_stock.toFixed(2)} {productUnit}</span>;
+                            }
                           }
                           
-                          // Otherwise show invoice quantities
+                          // For non-inventory products (from invoices only), show invoice quantities
                           const displayWeightKg = product.total_weight_kg;
                           const displayPieces = product.total_pieces;
                           
@@ -1035,7 +1039,12 @@ export function InventoryProductManager({
                 <div className="p-3 bg-muted rounded-md">
                   <div className="text-sm">
                     <span className="text-muted-foreground">{t('currentStock')}: </span>
-                    <span className="font-medium">{quickSubtractProduct?.current_stock ?? 0} {quickSubtractProduct?.unit}</span>
+                    <span className="font-medium">
+                      {(() => {
+                        const invProduct = products.find(p => p.id === quickSubtractProduct?.inventory_id);
+                        return invProduct ? `${invProduct.effective_stock.toFixed(2)} ${quickSubtractProduct?.unit}` : '—';
+                      })()}
+                    </span>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -1057,12 +1066,13 @@ export function InventoryProductManager({
                   <div className="p-3 bg-muted rounded-md text-sm">
                     <strong>{t('newStock')}:</strong>{' '}
                     {(() => {
-                      const current = quickSubtractProduct?.current_stock ?? 0;
+                      const invProduct = products.find(p => p.id === quickSubtractProduct?.inventory_id);
+                      const currentEffective = invProduct?.effective_stock ?? 0;
                       const amount = parseFloat(quickSubtractAmount) || 0;
-                      const newStock = Math.max(0, current - amount);
+                      const newStock = Math.max(0, currentEffective - amount);
                       return (
                         <>
-                          {current} {quickSubtractProduct?.unit} → <strong>{newStock.toFixed(2)} {quickSubtractProduct?.unit}</strong>
+                          {currentEffective.toFixed(2)} {quickSubtractProduct?.unit} → <strong>{newStock.toFixed(2)} {quickSubtractProduct?.unit}</strong>
                         </>
                       );
                     })()}
@@ -1094,7 +1104,12 @@ export function InventoryProductManager({
                 <div className="p-3 bg-muted rounded-md">
                   <div className="text-sm">
                     <span className="text-muted-foreground">{t('currentStock')}: </span>
-                    <span className="font-medium">{quickAddProduct?.current_stock ?? 0} {quickAddProduct?.unit}</span>
+                    <span className="font-medium">
+                      {(() => {
+                        const invProduct = products.find(p => p.id === quickAddProduct?.inventory_id);
+                        return invProduct ? `${invProduct.effective_stock.toFixed(2)} ${quickAddProduct?.unit}` : '—';
+                      })()}
+                    </span>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -1116,12 +1131,13 @@ export function InventoryProductManager({
                   <div className="p-3 bg-muted rounded-md text-sm">
                     <strong>{t('newStock')}:</strong>{' '}
                     {(() => {
-                      const current = quickAddProduct?.current_stock ?? 0;
+                      const invProduct = products.find(p => p.id === quickAddProduct?.inventory_id);
+                      const currentEffective = invProduct?.effective_stock ?? 0;
                       const amount = parseFloat(quickAddAmount) || 0;
-                      const newStock = current + amount;
+                      const newStock = currentEffective + amount;
                       return (
                         <>
-                          {current} {quickAddProduct?.unit} → <strong>{newStock.toFixed(2)} {quickAddProduct?.unit}</strong>
+                          {currentEffective.toFixed(2)} {quickAddProduct?.unit} → <strong>{newStock.toFixed(2)} {quickAddProduct?.unit}</strong>
                         </>
                       );
                     })()}

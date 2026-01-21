@@ -60,7 +60,7 @@ export function StockGroupManager({
   const groupsWithStatus = useMemo((): StockGroupWithStatus[] => {
     return groups.map(group => {
       const groupProducts = products.filter(p => p.stock_group_id === group.id);
-      const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
+      const totalStock = groupProducts.reduce((sum, p) => sum + p.effective_stock, 0);
       
       let status: 'red' | 'yellow' | 'ok' = 'ok';
       if (totalStock <= group.red_threshold) {
@@ -356,7 +356,7 @@ export function StockGroupManager({
                               <TableRow key={product.id}>
                                 <TableCell>{product.product_name}</TableCell>
                                 <TableCell className="text-right">
-                                  {product.current_stock.toFixed(2)} {product.unit}
+                                  {product.effective_stock.toFixed(2)} {product.unit}
                                 </TableCell>
                                 <TableCell className="text-right">
                                   <Button
@@ -411,7 +411,7 @@ export function StockGroupManager({
                     <TableCell>{product.product_name}</TableCell>
                     <TableCell>{product.unit}</TableCell>
                     <TableCell className="text-right">
-                      {product.current_stock.toFixed(2)} {product.unit}
+                      {product.effective_stock.toFixed(2)} {product.unit}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button

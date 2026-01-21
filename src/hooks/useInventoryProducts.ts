@@ -20,7 +20,8 @@ export type InventoryAlertStatus = 'red' | 'yellow' | 'ok';
 
 export interface InventoryProductWithStatus extends InventoryProduct {
   status: InventoryAlertStatus;
-  calculated_stock?: number; // Stock calculated from invoices
+  calculated_stock: number; // Stock calculated from invoices
+  effective_stock: number; // Total effective stock (invoices + corrections)
 }
 
 export function getInventoryStatus(
@@ -188,16 +189,16 @@ export function useInventoryProducts(userId: string | undefined, options: UseInv
       );
 
       // Total stock = invoice stock + manual current_stock (corrections/additions)
-      const totalStock = calculatedStock + product.current_stock;
+      const effectiveStock = calculatedStock + product.current_stock;
 
       return {
         ...product,
         calculated_stock: calculatedStock,
+        effective_stock: effectiveStock,
         // Keep original current_stock for display purposes
         current_stock: product.current_stock,
-        // Add a new field for effective/total stock used for status calculation
         status: getInventoryStatus(
-          totalStock,
+          effectiveStock,
           product.yellow_threshold,
           product.red_threshold
         ),
