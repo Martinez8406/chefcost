@@ -115,7 +115,6 @@ export function InventoryProductManager({
 }: InventoryProductManagerProps) {
   const { t } = useLanguage();
   const [isClearingAll, setIsClearingAll] = useState(false);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isSubtractDialogOpen, setIsSubtractDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<InventoryProductWithStatus | null>(null);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
@@ -463,41 +462,6 @@ export function InventoryProductManager({
     }
 
     return true;
-  };
-
-  const handleAdd = async () => {
-    if (!validateForm()) return;
-
-    await onAdd({
-      product_name: formData.product_name.trim(),
-      unit: formData.unit,
-      current_stock: parseFloat(formData.current_stock),
-      yellow_threshold: parseFloat(formData.yellow_threshold),
-      red_threshold: parseFloat(formData.red_threshold),
-      stock_group_id: null,
-    });
-
-    resetForm();
-    setIsAddDialogOpen(false);
-  };
-
-
-  const handleAddFromCombined = (product: CombinedProduct) => {
-    if (product.inventory_id) {
-      toast.error(t('productAlreadyExists'));
-      return;
-    }
-    
-    setFormData({
-      product_name: product.product_name,
-      unit: (product.unit === 'kg' || product.unit === 'szt' || product.unit === 'l') 
-        ? product.unit 
-        : 'szt',
-      current_stock: String(product.total_quantity.toFixed(2)),
-      yellow_threshold: '',
-      red_threshold: '',
-    });
-    setIsAddDialogOpen(true);
   };
 
   const handleEditFromCombined = (product: CombinedProduct) => {
@@ -925,17 +889,7 @@ export function InventoryProductManager({
                               </Button>
                             </>
                           ) : (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1"
-                                onClick={() => handleAddFromCombined(product)}
-                              >
-                                <ArrowRight className="w-3 h-3" />
-                                {t('edit')}
-                              </Button>
-                            </>
+                            <span className="text-muted-foreground text-sm">—</span>
                           )}
                         </div>
                       </TableCell>
