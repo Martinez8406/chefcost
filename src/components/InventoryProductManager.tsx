@@ -428,19 +428,21 @@ export function InventoryProductManager({
     });
   };
 
-  const validateForm = (): boolean => {
-    const currentStock = parseFloat(formData.current_stock);
+  const validateForm = (isEditing: boolean = false): boolean => {
     const yellowThreshold = parseFloat(formData.yellow_threshold);
     const redThreshold = parseFloat(formData.red_threshold);
 
-    if (!formData.product_name.trim()) {
-      toast.error(t('enterProductName'));
-      return false;
-    }
+    if (!isEditing) {
+      if (!formData.product_name.trim()) {
+        toast.error(t('enterProductName'));
+        return false;
+      }
 
-    if (isNaN(currentStock) || currentStock < 0) {
-      toast.error(t('enterValidStock'));
-      return false;
+      const currentStock = parseFloat(formData.current_stock);
+      if (isNaN(currentStock) || currentStock < 0) {
+        toast.error(t('enterValidStock'));
+        return false;
+      }
     }
 
     if (isNaN(yellowThreshold) || yellowThreshold < 0) {
@@ -519,12 +521,10 @@ export function InventoryProductManager({
   };
 
   const handleUpdate = async () => {
-    if (!editingProduct || !validateForm()) return;
+    if (!editingProduct || !validateForm(true)) return;
 
     await onUpdate(editingProduct.id, {
-      product_name: formData.product_name.trim(),
       unit: formData.unit,
-      current_stock: parseFloat(formData.current_stock),
       yellow_threshold: parseFloat(formData.yellow_threshold),
       red_threshold: parseFloat(formData.red_threshold),
     });
