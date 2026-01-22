@@ -83,29 +83,48 @@ export const MonthlyInvoiceList = ({
               key={invoice.id}
               onClick={() => onSelectInvoice(invoice)}
               className={`
-                flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all
+                p-3 rounded-lg cursor-pointer transition-all
                 ${isSelected 
                   ? 'bg-primary/10 border border-primary/30' 
                   : 'bg-secondary/30 hover:bg-secondary/50 border border-transparent'
                 }
               `}
             >
-              <div className="flex-shrink-0 w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                <FileText className="w-5 h-5 text-primary" />
+              {/* Top row: Icon, Supplier, Delete button */}
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-primary" />
+                </div>
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {invoice.data.supplier_name || t('unknownSupplier')}
+                    </p>
+                    {invoice.pageCount > 1 && (
+                      <Badge variant="outline" className="text-xs flex-shrink-0">
+                        {invoice.pageCount} {t('pages')}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="flex-shrink-0 opacity-50 hover:opacity-100"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteInvoice(invoice.id);
+                  }}
+                >
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
               </div>
               
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground truncate">
-                    {invoice.data.supplier_name || t('unknownSupplier')}
-                  </p>
-                  {invoice.pageCount > 1 && (
-                    <Badge variant="outline" className="text-xs">
-                      {invoice.pageCount} {t('pages')}
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+              {/* Bottom row: Date, Invoice number, Gross value */}
+              <div className="flex items-center justify-between mt-2 pl-13 sm:pl-0 sm:ml-13">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
                     {invoice.createdAt.toLocaleString(
@@ -120,35 +139,23 @@ export const MonthlyInvoiceList = ({
                     )}
                   </span>
                   {invoice.data.invoice_number && (
-                    <span className="flex items-center gap-1">
+                    <span className="truncate max-w-[120px] sm:max-w-none">
                       Nr: {invoice.data.invoice_number}
                     </span>
                   )}
                 </div>
-              </div>
-              
-              <div className="text-right">
-                <p className="font-mono font-semibold text-foreground">
-                  {displayGross !== null ? `${displayGross.toFixed(2)} PLN` : '—'}
-                </p>
-                {invoice.editedTotalGross !== null && invoice.editedTotalGross !== invoice.data.total_gross && (
-                  <p className="text-xs text-muted-foreground line-through">
-                    {invoice.data.total_gross?.toFixed(2)} PLN
+                
+                <div className="text-right flex-shrink-0 ml-2">
+                  <p className="font-mono font-semibold text-foreground text-sm">
+                    {displayGross !== null ? `${displayGross.toFixed(2)} PLN` : '—'}
                   </p>
-                )}
+                  {invoice.editedTotalGross !== null && invoice.editedTotalGross !== invoice.data.total_gross && (
+                    <p className="text-xs text-muted-foreground line-through">
+                      {invoice.data.total_gross?.toFixed(2)} PLN
+                    </p>
+                  )}
+                </div>
               </div>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                className="flex-shrink-0 opacity-50 hover:opacity-100"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteInvoice(invoice.id);
-                }}
-              >
-                <Trash2 className="w-4 h-4 text-destructive" />
-              </Button>
             </div>
           );
         })}
