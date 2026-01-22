@@ -89,12 +89,36 @@ serve(async (req) => {
 
     const { userInput, invoiceLineItems } = await req.json();
     
+    // Input validation constants
+    const MAX_INPUT_LENGTH = 1000; // Maximum 1000 characters
+    const MAX_LINE_ITEMS = 500; // Maximum invoice line items to process
+    
     if (!userInput || typeof userInput !== 'string') {
       return new Response(
         JSON.stringify({ error: 'Brak tekstu do przetworzenia' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    
+    // Validate input length
+    if (userInput.length > MAX_INPUT_LENGTH) {
+      console.warn(`Input too long: ${userInput.length} chars, max: ${MAX_INPUT_LENGTH}`);
+      return new Response(
+        JSON.stringify({ error: `Tekst nie może przekraczać ${MAX_INPUT_LENGTH} znaków` }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
+    // Validate invoice line items count
+    if (invoiceLineItems && Array.isArray(invoiceLineItems) && invoiceLineItems.length > MAX_LINE_ITEMS) {
+      console.warn(`Too many line items: ${invoiceLineItems.length}, max: ${MAX_LINE_ITEMS}`);
+      return new Response(
+        JSON.stringify({ error: `Przekroczono limit ${MAX_LINE_ITEMS} pozycji faktur` }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
+    console.log(`Validated input: ${userInput.length} chars`);
 
     if (!lovableApiKey) {
       console.error('LOVABLE_API_KEY is not configured');

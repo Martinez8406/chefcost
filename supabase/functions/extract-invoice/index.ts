@@ -135,6 +135,10 @@ serve(async (req) => {
 
     const body = await req.json();
     
+    // Input validation constants
+    const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB per image
+    const MAX_IMAGES = 5; // Maximum 5 images per request
+    
     // Support both single image (legacy) and multiple images
     let images: Array<{ base64: string; mimeType: string }> = [];
     
@@ -152,6 +156,31 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    
+    // Validate number of images
+    if (images.length > MAX_IMAGES) {
+      console.warn(`Too many images: ${images.length}, max: ${MAX_IMAGES}`);
+      return new Response(
+        JSON.stringify({ error: `Maksymalnie ${MAX_IMAGES} zdjęć na raz` }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
+    // Validate image sizes
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i];
+      // Calculate approximate size from base64 (base64 is ~33% larger than binary)
+      const approximateSize = Math.ceil(img.base64.length * 0.75);
+      if (approximateSize > MAX_IMAGE_SIZE) {
+        console.warn(`Image ${i + 1} too large: ${(approximateSize / 1024 / 1024).toFixed(2)}MB`);
+        return new Response(
+          JSON.stringify({ error: `Zdjęcie ${i + 1} przekracza limit 10MB` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+    
+    console.log(`Validated ${images.length} images for processing`);
 
     if (!lovableApiKey) {
       console.error('LOVABLE_API_KEY is not configured');
