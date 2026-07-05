@@ -1,7 +1,13 @@
 project_id = "axvshqgesvebiuxackdp"
 
+[functions.mcp]
+verify_jwt = true
+
 [functions.extract-invoice]
-verify_jwt = false
+verify_jwt = true
 
 [functions.parse-staff-usage]
+verify_jwt = true
+
+[functions.admin-reset-password]
 verify_jwt = false
