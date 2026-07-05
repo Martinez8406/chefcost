@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,9 @@ const authSchema = z.object({
 
 const Auth = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get('next');
+  const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
   const { user, loading, signIn, signUp } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,7 +34,7 @@ const Auth = () => {
 
   useEffect(() => {
     if (user && !loading) {
-      navigate('/');
+      navigate(safeNext);
     }
   }, [user, loading, navigate]);
 
@@ -69,7 +72,7 @@ const Auth = () => {
       }
     } else {
       toast.success('Zalogowano pomyślnie');
-      navigate('/');
+      navigate(safeNext);
     }
   };
 
@@ -118,7 +121,7 @@ const Auth = () => {
       
       setIsSubmitting(false);
       toast.success('Konto utworzone! Możesz się teraz zalogować.');
-      navigate('/');
+      navigate(safeNext);
     }
   };
 
