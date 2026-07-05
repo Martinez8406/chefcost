@@ -34,7 +34,7 @@ const Auth = () => {
 
   useEffect(() => {
     if (user && !loading) {
-      navigate('/');
+      navigate(safeNext);
     }
   }, [user, loading, navigate]);
 
@@ -72,7 +72,7 @@ const Auth = () => {
       }
     } else {
       toast.success('Zalogowano pomyślnie');
-      navigate('/');
+      navigate(safeNext);
     }
   };
 
@@ -121,7 +121,7 @@ const Auth = () => {
       
       setIsSubmitting(false);
       toast.success('Konto utworzone! Możesz się teraz zalogować.');
-      navigate('/');
+      navigate(safeNext);
     }
   };
 
