@@ -9,5 +9,7 @@ verify_jwt = true
 [functions.parse-staff-usage]
 verify_jwt = true
 
+# Gateway rejects a missing or invalid user JWT. The function itself
+# also requires the caller to have the admin role in public.user_roles.
 [functions.admin-reset-password]
-verify_jwt = false
+verify_jwt = true
